@@ -63,7 +63,8 @@ import Screen from '@kit/components/Screen.astro';
 <Screen name="home/page" alt="The top of the home page" />
 ```
 
-`npm run coverage` works out what the guide must account for. That's the items of the
+`npm run coverage` (with `--details`: what each item should cover, and what changed in
+which EmDash version) works out what the guide must account for. That's the items of the
 kit's EmDash checklist (`kit/checklist/`) that apply to this site, and the site's own
 collections, block types, plugin admin pages, taxonomies, menus and widget areas. Each goes
 into `coverage.json` as documented (on which page), not applicable (why), or still to do.

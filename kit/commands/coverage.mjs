@@ -3,11 +3,12 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { KitError, ROOT } from '../lib/config.mjs';
-import { requiredItems, syncCoverage } from '../lib/coverage.mjs';
+import { compareVersions, requiredItems, syncCoverage } from '../lib/coverage.mjs';
 
 export const summary = 'Add what the guide must cover to coverage.json, and list what is left.';
-export const usage = `Usage: npm run coverage
+export const usage = `Usage: npm run coverage [-- --details]
 
 Works out what this guide must account for:
 - the items of the kit's EmDash checklist (kit/checklist/) that apply to this site
@@ -20,7 +21,11 @@ what's still to do. For each item, set:
   "status": "documented", "where": "/page/#anchor"           it's covered there
   "status": "not-applicable", "reason": "…"                   it doesn't apply to this site
   "status": "deferred", "reason": "…"                         left for later (check warns)
-Fields deliberately left out of the field tables go under "fields": { "collection.field": "why" }.`;
+Fields deliberately left out of the field tables go under "fields": { "collection.field": "why" }.
+
+--details  for each item still to do, also print what an article about it should cover, the
+           EmDash docs page, and what changed in which EmDash version (marking the changes
+           this site's version has)`;
 
 export const FILE = join(ROOT, 'coverage.json');
 
@@ -51,9 +56,12 @@ export function loadDiscovery() {
   return { model: read('model.json'), profile: read('profile.json') };
 }
 
-export async function run() {
+export async function run(args = []) {
+  const { values } = parseArgs({ args, options: { details: { type: 'boolean' } } });
   const { model, profile } = loadDiscovery();
-  const required = requiredItems({ checklist: loadChecklist(), model, profile });
+  const checklist = loadChecklist();
+  const byId = new Map(checklist.items.map((i) => [i.id, i]));
+  const required = requiredItems({ checklist, model, profile });
   const current = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : null;
   const { coverage, added, stale } = syncCoverage(current, required);
   writeFileSync(FILE, `${JSON.stringify(coverage, null, 2)}\n`);
@@ -74,6 +82,15 @@ export async function run() {
     for (const item of todo) {
       if (item.area !== area) console.log(`  ${(area = item.area)}`);
       console.log(`    ${item.id.padEnd(34)} ${item.title}`);
+      const detail = values.details && byId.get(item.id);
+      if (detail) {
+        for (const c of detail.cover) console.log(`      - ${c}`);
+        if (detail.docs) console.log(`      docs: ${detail.docs}`);
+        for (const ch of detail.changes ?? []) {
+          const has = compareVersions(profile.emdash, ch.version) >= 0;
+          console.log(`      ${has ? `${ch.version} (this site has it)` : `${ch.version} (not on this site)`}: ${ch.note}`);
+        }
+      }
     }
   }
   return 0;

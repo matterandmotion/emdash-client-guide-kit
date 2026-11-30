@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/matterandmotion/emdash-client-guide-kit/kit/schema/checklist.schema.json",
+  "title": "EmDash admin checklist",
+  "description": "kit/checklist/*.json: the parts of the EmDash admin a website guide may need to cover.",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "about": { "type": "string" },
+    "verifiedAgainst": {
+      "description": "The EmDash versions whose running admin the items were checked against.",
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "verifiedBy": { "type": "string" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "area", "cover"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "title": { "type": "string" },
+          "area": { "type": "string", "description": "Where it usually belongs in a guide: Getting started, Languages, Media, Content, Site-wide, People, Help." },
+          "docs": { "type": "string", "format": "uri" },
+          "since": { "type": "string", "description": "The first EmDash version that has it." },
+          "until": { "type": "string", "description": "The first EmDash version that no longer has it." },
+          "appliesIf": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Conditions on the site (all must hold). See applies() in kit/lib/coverage.mjs.",
+            "properties": {
+              "multilingual": { "type": "boolean" },
+              "adminArea": { "type": "string" },
+              "authMode": { "type": "string" },
+              "notAuthMode": { "type": "string" },
+              "collectionSupports": { "type": "string" },
+              "fieldKind": { "type": "string" },
+              "has": { "enum": ["taxonomies", "menus", "widgetAreas", "sections", "blockTypes", "plugins", "redirects"] },
+              "adminLanguageChoice": { "type": "boolean" },
+              "marketplace": { "type": "boolean" },
+              "coEditing": { "type": "boolean" }
+            }
+          },
+          "cover": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "What an article about it should say." },
+          "changes": {
+            "type": "array",
+            "description": "What changed in which EmDash version, newest first. A guide describes its site's version.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "note"],
+              "properties": { "version": { "type": "string" }, "note": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
