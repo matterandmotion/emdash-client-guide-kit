@@ -25,6 +25,8 @@ npm run site              # starts the local copy of the website (stop | status 
 npm run discover          # reads its admin into src/data/site/ and lists what changed
 npm run sample:export     # sample content from a copy of the developer's local database
 npm run shots             # screenshots listed in shots/*.mjs, from the local copy
+npm run coverage          # adds what the guide must cover to coverage.json
+npm run check             # builds the guide and checks it (exits 1 when it isn't ready)
 ```
 
 The local copy of the website (`npm run site`) is what the guide's screenshots and field
@@ -60,6 +62,15 @@ import Screen from '@kit/components/Screen.astro';
 
 <Screen name="home/page" alt="The top of the home page" />
 ```
+
+`npm run coverage` works out what the guide must account for. That's the items of the
+kit's EmDash checklist (`kit/checklist/`) that apply to this site, and the site's own
+collections, block types, plugin admin pages, taxonomies, menus and widget areas. Each goes
+into `coverage.json` as documented (on which page), not applicable (why), or still to do.
+`npm run check` builds the guide and fails while anything is missing. It checks coverage,
+fields missing from the tables, screenshots still to take, broken links and anchors, and
+anything private on a page (email addresses outside an allowlist, tokens, local addresses).
+It warns about screenshots taken from another EmDash version.
 
 `kit/` belongs to the kit; everything else belongs to a guide made from it. See
 [kit/README.md](kit/README.md).

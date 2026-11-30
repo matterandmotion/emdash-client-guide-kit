@@ -27,7 +27,7 @@ export function checkConfig(raw, root = ROOT) {
   const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
   if (!isObject(raw)) throw new KitError('guide.config.json must hold a JSON object.');
 
-  const known = ['$schema', 'title', 'description', 'language', 'site', 'contact', 'documented'];
+  const known = ['$schema', 'title', 'description', 'language', 'site', 'contact', 'documented', 'privacy'];
   for (const key of Object.keys(raw)) if (!known.includes(key)) problems.push(`unknown setting "${key}"`);
 
   if (typeof raw.title !== 'string' || !raw.title.trim()) problems.push('"title" must be a non-empty string');
@@ -58,6 +58,15 @@ export function checkConfig(raw, root = ROOT) {
     }
   }
 
+  const privacy = raw.privacy;
+  if (privacy !== undefined) {
+    if (!isObject(privacy)) problems.push('"privacy" must be an object');
+    else {
+      for (const key of Object.keys(privacy)) if (key !== 'allow') problems.push(`unknown setting "privacy.${key}"`);
+      if (privacy.allow !== undefined && !(Array.isArray(privacy.allow) && privacy.allow.every((a) => typeof a === 'string'))) problems.push('"privacy.allow" must be a list of email addresses');
+    }
+  }
+
   if (problems.length) throw new KitError(`guide.config.json has problems:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
   return {
@@ -71,6 +80,7 @@ export function checkConfig(raw, root = ROOT) {
     },
     contact: raw.contact ?? '',
     documented: { emdash: documented?.emdash ?? null, siteCommit: documented?.siteCommit ?? null },
+    privacy: { allow: privacy?.allow ?? [] },
   };
 }
 

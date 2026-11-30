@@ -15,6 +15,8 @@
     "discover": "node kit/bin/kit.mjs discover",
     "sample:export": "node kit/bin/kit.mjs sample export",
     "shots": "node kit/bin/kit.mjs shots",
+    "coverage": "node kit/bin/kit.mjs coverage",
+    "check": "node kit/bin/kit.mjs check",
     "test": "node --test 'kit/test/*.test.mjs'"
   },
   "dependencies": {
