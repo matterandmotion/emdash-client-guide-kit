@@ -146,7 +146,9 @@ async function start({ reset = false } = {}) {
       log('Running sample/local-data.mjs');
       const { default: addData } = await import(pathToFileURL(hook).href);
       if (typeof addData !== 'function') throw new KitError('sample/local-data.mjs must export a default async function.');
-      await addData({ url, token, emdash, log });
+      const idsFile = join(ROOT, 'sample', 'ids.json');
+      const ids = existsSync(idsFile) ? JSON.parse(readFileSync(idsFile, 'utf8')) : { terms: {} };
+      await addData({ url, token, emdash, log, ids });
     }
     state = { ...state, ready: local.fingerprint, mediaFiles: files, localData: existsSync(hook) };
     writeState(state);

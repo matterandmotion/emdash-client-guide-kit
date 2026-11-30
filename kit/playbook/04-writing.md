@@ -175,7 +175,11 @@ Why, and what to do instead.
   `[Publishing](/start/saving-and-publishing/#publish)`. Starlight makes anchors from headings:
   lowercase, words joined by hyphens, punctuation dropped. `npm run check` fails on links that
   don't resolve.
-- **Every article** has a `description` in its frontmatter.
+- **Every article** has a `description` in its frontmatter. Frontmatter is YAML: put a value in
+  quotes when it contains a colon (`description: "The hero: headline and buttons"`), or the
+  build fails.
+- **Build as you go:** run `npm run check -- --no-build` after `npm run build`, or plain
+  `npm run check`, every article or two. One broken article stops the whole build.
 
 When you write an article, update `coverage.json` for the items it covers:
 `"status": "documented", "where": "/pages/pricing/#the-hero"`.

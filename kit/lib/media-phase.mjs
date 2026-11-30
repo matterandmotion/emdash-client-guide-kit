@@ -103,13 +103,27 @@ export async function runMediaPhase({ emdash, media, workDir, log }) {
 
   let entries = 0;
   const missing = [];
-  await eachLimit([...byEntry.values()], 4, async (refs) => {
+  // one entry at a time: translations share some fields, and saving one copies those to the
+  // others, so parallel saves of one translation group collide
+  await eachLimit([...byEntry.values()], 1, async (refs) => {
     const { collection, entry } = refs[0];
     const id = await findId(collection, entry);
     if (!id) {
       missing.push(`${collection} ${entry.locale ?? ''}/${entry.slug ?? entry.id}`);
       return;
     }
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await writeMedia(collection, id, entry, refs);
+        break;
+      } catch (err) {
+        if (attempt >= 3 || !/changed while|conflict|_rev|revision/i.test(err.message)) throw err;
+      }
+    }
+    entries++;
+  });
+
+  async function writeMedia(collection, id, entry, refs) {
     const current = await emdash('content', 'get', collection, id, '--raw');
     const patch = {};
     for (const ref of refs) {
@@ -126,8 +140,7 @@ export async function runMediaPhase({ emdash, media, workDir, log }) {
     const args = ['content', 'update', collection, id, '--rev', current._rev, '--file', file];
     if (entry.status !== 'published') args.push('--draft');
     await emdash(...args);
-    entries++;
-  });
+  }
   rmSync(workDir, { recursive: true, force: true });
   if (missing.length) log(`  couldn't find ${missing.length} entries to add media to: ${missing.slice(0, 5).join(', ')}`);
   return { files: files.length, entries, missing };

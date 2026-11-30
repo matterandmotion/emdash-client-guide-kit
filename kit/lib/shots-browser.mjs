@@ -21,20 +21,46 @@ export function fieldRect({ indices, labels, count }) {
   if (!list) return { error: 'no field list on this page (is it an entry editor?)' };
   const kids = [...list.children];
   const clean = (t) => t.replace(/\s+/g, ' ').replace(/\s*\((optional|required)\)\s*$/i, '').replace(/\s*\*\s*$/, '').trim();
-  const labelOf = (el) => {
+  // a field's label, or (for lists, whose heading reads "Label(4 items)") its first line
+  const labelsOf = (el) => {
     const l = el.querySelector('label, legend, [data-field-label]');
-    return l ? clean(l.innerText) : '';
+    const first = clean((el.innerText ?? '').split('\n')[0].replace(/\(\d+ items?\)\s*$/i, ''));
+    return [l ? clean(l.innerText) : '', first];
   };
   let els;
   if (kids.length === count) els = indices.map((i) => kids[i]);
   else {
-    els = labels.map((label) => kids.find((k) => labelOf(k) === clean(label)));
+    els = labels.map((label) => kids.find((k) => labelsOf(k).includes(clean(label))));
     const missing = labels.filter((_, i) => !els[i]);
     if (missing.length) return { error: `the editor shows no field labelled ${missing.map((m) => `"${m}"`).join(', ')}` };
   }
   els[0].scrollIntoView({ block: 'start' });
   const rs = els.map((e) => e.getBoundingClientRect());
   return { x: Math.min(...rs.map((r) => r.left)), y: Math.min(...rs.map((r) => r.top)), r: Math.max(...rs.map((r) => r.right)), b: Math.max(...rs.map((r) => r.bottom)) };
+}
+
+/**
+ * The rectangle around one row of a list field, found by labels (the list's, then its first row
+ * field's), so it works whatever markup the EmDash version uses.
+ * @param {{ label: string, rowLabel: string, index: number }} arg
+ */
+export function rowRect({ label, rowLabel, index, fieldIndex, count }) {
+  const clean = (t) => t.replace(/\s+/g, ' ').replace(/\s*\((optional|required)\)\s*$/i, '').replace(/\s*\*\s*$/, '').trim();
+  const list = document.querySelector('.emdash-editor-page fieldset > div') ?? document.querySelector('form fieldset > div');
+  if (!list) return { error: 'no field list on this page (is it an entry editor?)' };
+  const kids = [...list.children];
+  const heading = (el) => clean((el.innerText ?? '').split('\n')[0].replace(/\(\d+ items?\)\s*$/i, ''));
+  const field = kids.length === count ? kids[fieldIndex] : kids.find((k) => heading(k) === clean(label));
+  if (!field) return { error: `the editor shows no list "${label}"` };
+  const isRowLabel = (l) => clean(l.innerText ?? '') === clean(rowLabel);
+  const found = [...field.querySelectorAll('label, legend')].filter(isRowLabel);
+  if (index >= found.length) return { error: `"${label}" shows ${found.length} rows; no row ${index}` };
+  // the row: the largest ancestor of its first field's label that holds no other row's label
+  let row = found[index];
+  while (row.parentElement && row.parentElement !== field && [...row.parentElement.querySelectorAll('label, legend')].filter(isRowLabel).length === 1) row = row.parentElement;
+  row.scrollIntoView({ block: 'center' });
+  const r = row.getBoundingClientRect();
+  return { x: r.left, y: r.top, r: r.right, b: r.bottom };
 }
 
 /** The rectangle around a panel of the editor's right-hand column, found by its heading. */
