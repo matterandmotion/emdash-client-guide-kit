@@ -123,7 +123,15 @@ async function start({ reset = false } = {}) {
   writeState(state);
   log(`Starting the local copy (EmDash ${emdashVersion}) at ${url}`);
   await startServer(port);
-  const token = await devSignIn(url);
+  let token;
+  try {
+    token = await devSignIn(url);
+  } catch (err) {
+    if (local.hasSample && err instanceof KitError) {
+      err.message += '\nThe content comes from sample/seed.json: fix or remove what EmDash names above (the website\'s rules may be stricter than the content in the database it came from), or export it again with npm run sample:export.';
+    }
+    throw err;
+  }
   writeFileSync(PATHS.session, `${JSON.stringify({ url, token, emdash: emdashVersion, commit }, null, 2)}\n`);
 
   if (fresh) {

@@ -5,7 +5,7 @@ as a whole. Everything about the client and their website lives outside it, in t
 files:
 
 - `guide.config.json` and `astro.config.mjs`
-- `src/`, `shots/` and `sample/`
+- `src/`, `shots/` (the screenshot lists) and `sample/` (the sample content)
 
 | Folder | What it holds |
 | --- | --- |

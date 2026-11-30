@@ -19,6 +19,7 @@ const COMMANDS = {
   site: () => import('../commands/site.mjs'),
   discover: () => import('../commands/discover.mjs'),
   sample: () => import('../commands/sample.mjs'),
+  shots: () => import('../commands/shots.mjs'),
 };
 
 async function help() {
@@ -45,6 +46,8 @@ async function main(argv) {
     return 2;
   }
   const command = await COMMANDS[name]();
+  // `npm run <script> -- --flag` passes the flags on; called directly, a leading -- may stay
+  if (args[0] === '--') args.shift();
   if (args.includes('--help') || args.includes('-h')) {
     console.log(command.usage);
     return 0;
