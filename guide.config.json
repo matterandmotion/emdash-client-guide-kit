@@ -1,0 +1,16 @@
+{
+  "$schema": "./kit/schema/guide.config.schema.json",
+  "title": "Website Guide",
+  "description": "How to update the website in the EmDash admin.",
+  "language": "en",
+  "site": {
+    "repo": "../website",
+    "ref": "HEAD",
+    "port": 4340
+  },
+  "contact": "",
+  "documented": {
+    "emdash": null,
+    "siteCommit": null
+  }
+}
