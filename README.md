@@ -15,10 +15,7 @@ does.
 - **Checked against EmDash 1.3 and 1.6,** on sites using SQLite and Cloudflare D1/R2 in dev.
   Newer versions usually work; the guide always describes what the site's own admin shows.
 - **Tested on Linux with Node 24.** macOS and Windows aren't tested yet.
-- **Not in this version yet:**
-  - commands to deploy a guide behind Cloudflare Access (deploying is up to you; see
-    [kit/playbook/08-publishing.md](kit/playbook/08-publishing.md))
-  - a command to update a guide's `kit/` folder to a newer kit
+- **Not in this version yet:** a command to update a guide's `kit/` folder to a newer kit.
 
 ## Using it
 
@@ -37,8 +34,8 @@ Needs Node 22.12 or newer, git and tar, and the website's git repo on the same m
    - which of your local databases holds the site's real content
    - what the client calls things
    - who to name for changes in the code
-3. Review what it wrote, then publish the guide behind access control
-   ([kit/playbook/08-publishing.md](kit/playbook/08-publishing.md)).
+3. Review what it wrote, then publish the guide behind access control. The kit can do that on
+   Cloudflare ([kit/playbook/08-publishing.md](kit/playbook/08-publishing.md)).
 
 When the website changes, ask the agent to refresh the guide
 ([kit/playbook/07-refresh.md](kit/playbook/07-refresh.md)).
@@ -61,6 +58,10 @@ When the website changes, ask the agent to refresh the guide
   - read-only screenshots from shot lists (`npm run shots`), shown with `<Screen>`
 - **A gate** (`npm run check`): the guide doesn't pass while anything is uncovered, a field or
   screenshot is missing, a link is broken, or something private shows.
+- **Private publishing, if you want it** (`npm run access`, `npm run deploy`): the guide on a
+  Cloudflare Worker with Cloudflare Access in front, readers invited by email, and a check
+  after each deploy that no address shows the guide without sign-in. Any other static host
+  works too.
 
 How an agent uses all this is in [AGENTS.md](AGENTS.md) and [kit/playbook/](kit/playbook/).
 `kit/` belongs to the kit; everything else belongs to a guide made from it

@@ -28,3 +28,6 @@ and their website lives in the guide's own files:
   `localhost` and `127.0.0.1`.
 - **No Cloudflare credentials.** The local copy of the website runs without them, so it can't
   reach a real Cloudflare account even by mistake.
+- **Publishing is separate.** Only `access` and `deploy` talk to Cloudflare, with the
+  developer's token, about the guide's own Worker and Access app. They never touch the website
+  or its Cloudflare resources, and never print the token.

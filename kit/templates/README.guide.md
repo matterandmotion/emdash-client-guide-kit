@@ -28,4 +28,7 @@ update the articles, `npm run shots`, `npm run check`.
 
 ## Publishing
 
-<How and where the guide is published, and who manages who can read it.>
+<How and where the guide is published, and who manages who can read it. With the kit's
+Cloudflare setup ([kit/playbook/08-publishing.md](kit/playbook/08-publishing.md)):
+`npm run deploy` publishes it, and `npm run access -- list | add | remove` manages its
+readers; both take `--env-file` with the Cloudflare account's token.>

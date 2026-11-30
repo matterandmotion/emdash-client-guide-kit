@@ -3,6 +3,35 @@
 What each version of the kit does, for developers deciding whether to bring a guide's `kit/`
 folder up to date. A guide never has to update: it keeps working with the kit it was made with.
 
+## Unreleased
+
+**Publishing on Cloudflare, behind Access** (`kit/playbook/08-publishing.md`)
+- `wrangler.jsonc` in the template: the guide as static files on a Worker. It starts with a
+  placeholder name the commands refuse, and with no address.
+- `npm run access -- setup <people…>`:
+  - creates the guide's Worker, still empty
+  - creates an Access app on the Worker itself, which protects every address of it, previews
+    included, with a reusable policy for the readers
+  - turns on One-time PIN sign-in, and asks first when the account already has other Access
+    apps
+- `npm run access -- list | add | remove`: who can read the guide, who has signed in, seats in
+  use. `remove` signs the person out at once and frees their seat. The list lives only in
+  Cloudflare.
+- `npm run deploy`:
+  - refuses unless Access protects the Worker with no rule that lets everyone in
+  - runs `npm run check`, then a pinned `wrangler deploy` through `npx`, so guides don't
+    install wrangler
+  - asks every address (`workers.dev`, custom domains, routes, the latest preview) for a page
+    without signing in
+  - if any shows the guide, turns off the `workers.dev` address and previews, and fails
+- `npm run deploy -- verify` runs that check alone.
+- Credentials come from `--env-file <file outside the repo>`, the environment, or a
+  git-ignored `.env`. The token is never printed.
+- Every page also sends `X-Robots-Tag: noindex, nofollow` (`public/_headers`).
+- Tested on a dedicated Cloudflare account with the `workers.dev` address. Custom domains rely
+  on the same Worker-level Access app and are checked by `deploy`, but weren't tested on a real
+  zone yet.
+
 ## 0.1.0
 
 The first version. A coding agent, of any tool or model, writes a private website guide for a
