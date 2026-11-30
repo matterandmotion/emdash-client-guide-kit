@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { findSetup, protectionProblems } from '../lib/access.mjs';
+import { appsAhead, findSetup, protectionProblems } from '../lib/access.mjs';
 import { cloudflareApi, credentials, readWranglerConfig, WRANGLER_VERSION } from '../lib/cloudflare.mjs';
 import { KitError, ROOT } from '../lib/config.mjs';
 
@@ -16,13 +16,14 @@ export const usage = `Usage: npm run deploy [-- verify] [--env-file <path>]
 
 Publishes the guide to the Cloudflare Worker named in wrangler.jsonc:
   1. checks that an Access app protects the Worker and lets in only the people on its list
-     (npm run access -- setup makes it); refuses to deploy otherwise
+     (npm run access -- setup makes it), and that no other Access app on one of the guide's
+     addresses lets people in without it; refuses to deploy otherwise
   2. npm run check, which builds the guide; stops if it fails
   3. wrangler deploy (wrangler ${WRANGLER_VERSION} through npx, unless the guide installs its own)
-  4. verify: asks every address of the guide for its home page without signing in: the
-     workers.dev address, custom domains, routes and the latest preview. Each must send the
-     visitor to Cloudflare Access or refuse. If any shows the guide, the command turns off the
-     workers.dev address and previews, and fails.
+  4. verify: waits for the deploy to spread, then asks every address of the guide for its home
+     page several times without signing in: the workers.dev address, custom domains, routes and
+     the latest preview. Every answer must send the visitor to Cloudflare Access or refuse. If
+     any shows the guide, the command turns off the workers.dev address and previews, and fails.
 
   verify   step 4 only; changes nothing
 
@@ -86,7 +87,7 @@ export function classify(status, location, url) {
   return { verdict: 'public', how: `answers ${status} without sign-in` };
 }
 
-export async function probe(url, { fetchImpl = fetch, tries = 6, wait = 10_000 } = {}) {
+export async function probe(url, { fetchImpl = fetch, tries = 3, wait = 5_000 } = {}) {
   let last;
   for (let i = 1; i <= tries; i++) {
     try {
@@ -101,16 +102,50 @@ export async function probe(url, { fetchImpl = fetch, tries = 6, wait = 10_000 }
   return last;
 }
 
-async function verify(cf, config, { lock }) {
+/**
+ * Asks `url` several times. Right after a change, Cloudflare's locations can answer differently
+ * for a while, so one private answer proves little: any public answer counts.
+ */
+export async function checkAddress(url, { fetchImpl = fetch, rounds = 4, gap = 10_000 } = {}) {
+  const seen = [];
+  for (let i = 0; i < rounds; i++) {
+    if (i) await sleep(gap);
+    const r = await probe(url, { fetchImpl, wait: Math.min(gap, 5_000) });
+    if (r.verdict === 'public') return r;
+    seen.push(r);
+  }
+  const ok = seen.filter((r) => r.verdict === 'private');
+  if (!ok.length) return seen.at(-1);
+  return { verdict: 'private', how: `${ok[0].how} (${ok.length} of ${rounds} tries${ok.length < rounds ? '; the others got no answer' : ''})` };
+}
+
+/** The hostnames the Worker will answer on once deployed with this wrangler.jsonc. */
+async function plannedHosts(cf, config) {
+  const hosts = [...config.hosts];
+  if (config.workersDev || config.previewUrls) {
+    const { subdomain } = await cf.get('/workers/subdomain');
+    if (config.workersDev) hosts.push(`${config.name}.${subdomain}.workers.dev`);
+    if (config.previewUrls) hosts.push(`00000000-${config.name}.${subdomain}.workers.dev`);
+  }
+  const domains = (await cf.get('/workers/domains', { query: { service: config.name } })) ?? [];
+  hosts.push(...domains.map((d) => d.hostname));
+  return [...new Set(hosts)];
+}
+
+export async function verify(cf, config, { lock, settle = 0, rounds = 3, gap = 5_000 }) {
   const { urls, script } = await addressesOf(cf, config);
   if (!urls.length) {
     log('The Worker has no address yet: no workers.dev address, custom domain or route. Nothing to check.');
     return 0;
   }
-  log(`Checking ${urls.length} address(es) without signing in:`);
+  if (settle) {
+    log(`Waiting ${settle / 1000} seconds for the deploy to reach Cloudflare's network…`);
+    await sleep(settle);
+  }
+  log(`Checking ${urls.length} address(es) without signing in, ${rounds} times each:`);
   const results = [];
   for (const u of urls) {
-    const r = await probe(u.url);
+    const r = await checkAddress(u.url, { rounds, gap });
     results.push({ ...u, ...r });
     log(`  ${r.verdict === 'private' ? 'ok     ' : r.verdict === 'public' ? 'PUBLIC ' : 'UNSURE '} ${u.url} (${u.label}): ${r.how}`);
   }
@@ -148,8 +183,21 @@ export async function run(args) {
     throw new KitError(`Nothing in Access protects the Worker "${config.name}" yet, so the guide would be public. Run first: npm run access -- setup <people…>`);
   }
   const problems = protectionProblems(found.app);
-  if (problems.length) throw new KitError(`Not deploying, because the guide wouldn't stay private:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
-  log(`Access: "${found.app.name}" protects the Worker "${config.name}".\n`);
+  // apps on one of the guide's hostnames (or its previews) decide before the guide's own app
+  const ahead = appsAhead(found.apps, found.worker.id, await plannedHosts(cf, config));
+  for (const app of ahead) {
+    const own = protectionProblems(app).filter((p) => !/has no allow policy/.test(p) || protectionProblems(app).length === 1);
+    if (own.length) problems.push(`the Access app "${app.name}" covers some of the guide's addresses and decides before "${found.app.name}": ${own.join('; ')}`);
+  }
+  if (problems.length) {
+    throw new KitError(
+      `Not deploying, because the guide wouldn't stay private:\n${problems.map((p) => `  - ${p}`).join('\n')}\n` +
+        'Change or delete those Access apps in the Zero Trust dashboard (Access › Applications), then deploy again.',
+    );
+  }
+  log(`Access: "${found.app.name}" protects the Worker "${config.name}".`);
+  for (const app of ahead) log(`Note: the Access app "${app.name}" decides who gets in on some of the guide's addresses, instead of its readers list.`);
+  log('');
 
   log('Checking the guide (npm run check)…');
   const check = spawnSync(process.execPath, [join(ROOT, 'kit', 'bin', 'kit.mjs'), 'check'], { cwd: ROOT, stdio: 'inherit' });
@@ -158,5 +206,5 @@ export async function run(args) {
   log('\nDeploying (wrangler deploy)…');
   if (wrangler(['deploy']) !== 0) throw new KitError('wrangler deploy failed; its messages are above.');
   log('');
-  return verify(cf, config, { lock: true });
+  return verify(cf, config, { lock: true, settle: 20_000, rounds: 4, gap: 10_000 });
 }

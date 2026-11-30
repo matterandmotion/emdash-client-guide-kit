@@ -18,19 +18,25 @@ folder up to date. A guide never has to update: it keeps working with the kit it
   use. `remove` signs the person out at once and frees their seat. The list lives only in
   Cloudflare.
 - `npm run deploy`:
-  - refuses unless Access protects the Worker with no rule that lets everyone in
+  - refuses unless Access protects the Worker with no rule that lets everyone in, and no other
+    Access app on one of its addresses (which Cloudflare checks first) lets people in without
+    the list
   - runs `npm run check`, then a pinned `wrangler deploy` through `npx`, so guides don't
     install wrangler
-  - asks every address (`workers.dev`, custom domains, routes, the latest preview) for a page
-    without signing in
+  - waits 20 seconds, then asks every address (`workers.dev`, custom domains, routes, the latest
+    preview) for a page 4 times without signing in
   - if any shows the guide, turns off the `workers.dev` address and previews, and fails
 - `npm run deploy -- verify` runs that check alone.
 - Credentials come from `--env-file <file outside the repo>`, the environment, or a
   git-ignored `.env`. The token is never printed.
 - Every page also sends `X-Robots-Tag: noindex, nofollow` (`public/_headers`).
-- Tested on a dedicated Cloudflare account with the `workers.dev` address. Custom domains rely
-  on the same Worker-level Access app and are checked by `deploy`, but weren't tested on a real
-  zone yet.
+- Tested on a dedicated Cloudflare account with the `workers.dev` address:
+  - a listed address gets a code and gets in, an unlisted one gets no code
+  - `add` lets someone in; `remove` signs them out at once
+  - a hostname app with a bypass rule is refused before deploying; when an exposure reaches
+    the check, the lock turns the address off
+- Custom domains rely on the same Worker-level Access app and are checked by `deploy`, but
+  weren't tested on a real zone yet.
 
 ## 0.1.0
 

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { changePeople, includeRules, parsePeople, peopleOf, protectionProblems } from '../lib/access.mjs';
+import { appsAhead, changePeople, hostMatches, includeRules, parsePeople, peopleOf, protectionProblems } from '../lib/access.mjs';
 import { cloudflareApi, credentials, enableWorkersDev, PLACEHOLDER_NAME, readWranglerConfig, stripJsonc, WRANGLER_FILE } from '../lib/cloudflare.mjs';
 import { KitError } from '../lib/config.mjs';
-import { classify, probe } from '../commands/deploy.mjs';
+import { checkAddress, classify, probe } from '../commands/deploy.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'kit-cf-'));
 function wranglerFile(text) {
@@ -131,4 +131,30 @@ test('loads credentials from a file outside the repo', () => {
       else process.env[key] = value;
     }
   }
+});
+
+test('finds other Access apps that decide before the guide\'s own app', () => {
+  assert.equal(hostMatches('guide.acme.workers.dev', 'guide.acme.workers.dev'), true);
+  assert.equal(hostMatches('*.acme.workers.dev/docs/*', 'guide.acme.workers.dev'), true);
+  assert.equal(hostMatches('acme.workers.dev', 'guide.acme.workers.dev'), false);
+  const apps = [
+    { name: 'own', destinations: [{ type: 'worker', worker_id: 'w1' }] },
+    { name: 'hostname', destinations: [{ type: 'public', uri: 'guide.acme.workers.dev' }] },
+    { name: 'wildcard', domain: '*.acme.workers.dev' },
+    { name: 'previews', destinations: [{ type: 'preview_worker', worker_id: 'w1' }] },
+    { name: 'other worker', destinations: [{ type: 'worker', worker_id: 'w2' }] },
+    { name: 'elsewhere', destinations: [{ type: 'public', uri: 'shop.acme.com' }] },
+  ];
+  assert.deepEqual(appsAhead(apps, 'w1', ['guide.acme.workers.dev']).map((a) => a.name), ['hostname', 'wildcard', 'previews']);
+});
+
+test('one public answer among private ones counts', async () => {
+  const statuses = [302, 302, 200, 302];
+  const fetchImpl = async () => {
+    const status = statuses.shift();
+    return { status, headers: { get: () => (status === 302 ? 'https://team.cloudflareaccess.com/cdn-cgi/access/login/x' : null) } };
+  };
+  assert.equal((await checkAddress('https://x.workers.dev/', { fetchImpl, rounds: 4, gap: 0 })).verdict, 'public');
+  const always = async () => ({ status: 302, headers: { get: () => 'https://team.cloudflareaccess.com/cdn-cgi/access/login/x' } });
+  assert.match((await checkAddress('https://x.workers.dev/', { fetchImpl: always, rounds: 3, gap: 0 })).how, /3 of 3 tries/);
 });

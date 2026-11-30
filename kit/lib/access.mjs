@@ -71,6 +71,30 @@ export function appsForWorker(apps, workerId) {
   return apps.filter((app) => (app.destinations ?? []).some((d) => d.type === 'worker' && d.worker_id === workerId));
 }
 
+/** True when an Access hostname pattern (`*` allowed) covers `host`. */
+export function hostMatches(pattern, host) {
+  const hostPart = String(pattern).replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
+  const re = new RegExp(`^${hostPart.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+  return re.test(host.toLowerCase());
+}
+
+/**
+ * Other Access apps that decide before the Worker's own app for some of its addresses
+ * (Cloudflare checks hostname and path apps first, and `preview_worker` apps for previews).
+ * @param {object[]} apps every Access app on the account
+ * @param {string} workerId
+ * @param {string[]} hosts the hostnames the Worker answers on
+ */
+export function appsAhead(apps, workerId, hosts) {
+  return apps.filter((app) => {
+    const destinations = app.destinations ?? [];
+    if (destinations.some((d) => d.type === 'worker' && d.worker_id === workerId)) return false;
+    if (destinations.some((d) => d.type === 'preview_worker' && d.worker_id === workerId)) return true;
+    const patterns = destinations.length ? destinations.filter((d) => d.type === 'public').map((d) => d.uri) : [app.domain, ...(app.self_hosted_domains ?? [])];
+    return patterns.filter(Boolean).some((pattern) => hosts.some((host) => hostMatches(pattern, host)));
+  });
+}
+
 /**
  * Checks that the Worker's Access app only lets in the people on its allow policies: no bypass
  * or "everyone" rule, at least one allow policy. Returns the problems found.

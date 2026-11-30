@@ -97,11 +97,15 @@ Two commands do it, both reading `wrangler.jsonc`:
    ```
 
    - It refuses to deploy unless the Access app protects the Worker, with no rule that lets
-     everyone in.
+     everyone in. It also refuses when another Access app on one of the guide's addresses lets
+     people in without the list. Cloudflare checks apps for a hostname or path first, so such an
+     app would override the guide's own.
    - It runs `npm run check`, which builds the guide, then `wrangler deploy`. The kit runs a
      fixed `wrangler` version through `npx`, so the guide doesn't have to install it.
-   - It asks every address of the guide for a page without signing in. Each must send the
-     visitor to Cloudflare Access sign-in, or refuse.
+   - It waits for the deploy to reach Cloudflare's network, then asks every address of the guide
+     for a page several times without signing in. Every answer must send the visitor to
+     Cloudflare Access sign-in, or refuse. Right after a change, different Cloudflare locations
+     can answer differently, so one good answer isn't enough.
 4. **Open the guide in a private window** and sign in with an address on the list.
 
 ### Who can read the guide
@@ -137,6 +141,10 @@ If an address shows the guide without sign-in, `deploy`:
 The usual cause is another Access app in Zero Trust that lets the address through: one for
 that hostname or path, or one with a bypass or "everyone" rule. Fix it, then deploy again.
 `npm run deploy -- verify` runs the check alone and changes nothing.
+
+The check asks from the developer's machine, so it reaches only the Cloudflare locations near
+them. The main protection is the Access app on the Worker, and the checks `deploy` makes before
+deploying. The check afterwards is a second line.
 
 ### Taking a guide down
 
