@@ -122,5 +122,5 @@ with the questions. Record the answers in `NOTES.md`.
 ## Labels that change with the language picker
 
 On a multilingual site, the admin shows a translated taxonomy's name in the sidebar in the
-language chosen in the list's language picker ("Projektkategorien" or "Project categories").
+language chosen in the list's language picker ("Kategorien" or "Categories").
 `admin-map` records one of them; name both where it matters.

@@ -80,6 +80,10 @@ their site runs; the kit's job is to know what changed. For each release:
 
 ## Branches and releases
 
-- Work on a feature branch and open a pull request into `staging`.
-- Releases are a pull request from `staging` into `main`, merged with a merge commit.
+- Work on a feature branch and open a pull request into `staging`. GitHub Actions runs the
+  tests and the build on every pull request.
+- Releases are a pull request from `staging` into `main`, merged with a merge commit, then a
+  tag (`v0.1.0`) and a GitHub release with the version's `CHANGELOG.md` section.
+- Before a release, bump `version` in `kit/manifest.json` and add the version to
+  `CHANGELOG.md`.
 - `main` is what "Use this template" copies.

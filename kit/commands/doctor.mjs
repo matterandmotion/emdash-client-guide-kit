@@ -3,7 +3,8 @@
  * and says what the kit can see of the website. Reads only; changes nothing.
  */
 import { execFileSync } from 'node:child_process';
-import { loadConfig, KitError } from '../lib/config.mjs';
+import { readFileSync } from 'node:fs';
+import { loadConfig, KitError, ROOT } from '../lib/config.mjs';
 import { checkRepo, emdashRangeAt, findSeedPath, packageManagerAt, resolveCommit } from '../lib/site-repo.mjs';
 
 export const summary = 'Check this machine, guide.config.json and the website repo. Changes nothing.';
@@ -31,6 +32,13 @@ export async function run() {
     ok = false;
     console.log(`PROBLEM  ${label}: ${detail}`);
   };
+
+  try {
+    const kit = JSON.parse(readFileSync(`${ROOT}/kit/manifest.json`, 'utf8'));
+    good('kit', `${kit.version} (checked against EmDash ${kit.emdashVerified.join(', ')})`);
+  } catch {
+    bad('kit', 'kit/manifest.json is missing or unreadable; the kit/ folder may be incomplete');
+  }
 
   const node = process.versions.node.split('.').map(Number);
   const newEnough = node[0] > MIN_NODE[0] || (node[0] === MIN_NODE[0] && (node[1] > MIN_NODE[1] || (node[1] === MIN_NODE[1] && node[2] >= MIN_NODE[2])));

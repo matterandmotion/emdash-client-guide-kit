@@ -90,18 +90,18 @@ test('collections that look like people\'s data are recognised by whole words', 
 test('links translated terms the way the database groups them', async () => {
   const { linkTermTranslations } = await import('../lib/sample.mjs');
   const taxonomies = [
-    { name: 'category', locale: 'en', terms: [{ slug: 'competition', label: 'Competition' }, { slug: 'campus', label: 'Campus' }] },
-    { name: 'category', locale: 'de', terms: [{ slug: 'wettbewerb', label: 'Wettbewerb' }, { slug: 'nur-de', label: 'Nur DE' }] },
+    { name: 'category', locale: 'en', terms: [{ slug: 'news', label: 'News' }, { slug: 'campus', label: 'Campus' }] },
+    { name: 'category', locale: 'de', terms: [{ slug: 'nachrichten', label: 'Nachrichten' }, { slug: 'nur-de', label: 'Nur DE' }] },
   ];
   const dbTerms = [
-    { taxonomy: 'category', id: 'A', slug: 'competition', locale: 'en', group: 'A' },
-    { taxonomy: 'category', id: 'B', slug: 'wettbewerb', locale: 'de', group: 'A' },
+    { taxonomy: 'category', id: 'A', slug: 'news', locale: 'en', group: 'A' },
+    { taxonomy: 'category', id: 'B', slug: 'nachrichten', locale: 'de', group: 'A' },
     { taxonomy: 'category', id: 'C', slug: 'campus', locale: 'en', group: 'C' },
     { taxonomy: 'category', id: 'D', slug: 'nur-de', locale: 'de', group: 'D' },
   ];
   assert.equal(linkTermTranslations(taxonomies, dbTerms), 1);
-  assert.equal(taxonomies[1].terms[0].id, 'term:category:wettbewerb:de');
-  assert.equal(taxonomies[1].terms[0].translationOf, 'term:category:competition:en');
+  assert.equal(taxonomies[1].terms[0].id, 'term:category:nachrichten:de');
+  assert.equal(taxonomies[1].terms[0].translationOf, 'term:category:news:en');
   assert.equal(taxonomies[1].terms[1].translationOf, undefined);
   assert.equal(taxonomies[0].terms[0].translationOf, undefined, 'the source term links to nothing');
 });
@@ -133,11 +133,11 @@ test('stored entry IDs become $ref: and term IDs are reported', async () => {
 test('flags test-like entries and redirects for review', async () => {
   const { reviewHints } = await import('../lib/sample.mjs');
   const hints = reviewHints({
-    content: { archive: [{ slug: 'beispiel-schulhof', data: { title: 'Beispiel – Schulhof' } }, { slug: 'rheinufer', data: { title: 'Rheinufer Mainz' } }] },
-    redirects: [{ source: '/archive/testeintrag', destination: '/archive/beispiel' }],
+    content: { archive: [{ slug: 'example-garden', data: { title: 'Example – Garden' } }, { slug: 'riverside-park', data: { title: 'Riverside Park' } }] },
+    redirects: [{ source: '/archive/test-entry', destination: '/archive/example' }],
   });
   assert.equal(hints.length, 2);
-  assert.match(hints[0], /Beispiel/);
+  assert.match(hints[0], /Example/);
   assert.match(hints[1], /^redirects:/);
 });
 

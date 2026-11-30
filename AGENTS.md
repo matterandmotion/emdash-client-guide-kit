@@ -99,5 +99,5 @@ them asks questions while running, so they're safe to run without a terminal.
 | `sample/` | guide | Sample content for the local copy (`seed.json`, `media/`, `local-data.mjs`) |
 | `coverage.json` | guide | What the guide covers, and why the rest doesn't apply |
 | `astro.config.mjs`, `src/styles/` | guide | Sidebar, logo, styles |
-| `kit/`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` | kit | Don't edit: a kit update replaces them |
+| `kit/`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md` | kit | Don't edit: a kit update replaces them. `kit/manifest.json` says which kit version this is |
 | `.local-site/` | nobody (not committed) | The local copy of the website, and `admin-map.json` |
