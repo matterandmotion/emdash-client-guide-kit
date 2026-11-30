@@ -11,6 +11,21 @@ site to upgrade.
 
 **Status:** in development. Not ready to use yet.
 
+## Working on the kit
+
+Needs Node 22.12 or newer (`.node-version` says 24), git and tar.
+
+```bash
+npm install
+npm test                  # the kit's own tests
+npm run build             # the guide builds
+npm run kit -- help       # the kit's commands
+npm run kit -- doctor     # checks guide.config.json and the website repo it names
+```
+
+`kit/` belongs to the kit; everything else belongs to a guide made from it. See
+[kit/README.md](kit/README.md).
+
 ## License
 
 [MIT](LICENSE)

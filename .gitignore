@@ -1,0 +1,8 @@
+# build output
+dist/
+.astro/
+node_modules/
+# the local copy of the website (kit site): snapshot, database, sign-in token
+.local-site/
+.env
+.DS_Store
