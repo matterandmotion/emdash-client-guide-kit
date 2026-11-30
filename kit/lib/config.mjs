@@ -38,7 +38,8 @@ export function checkConfig(raw, root = ROOT) {
   const site = raw.site;
   if (!isObject(site)) problems.push('"site" must be an object with at least "repo"');
   else {
-    for (const key of Object.keys(site)) if (!['repo', 'ref', 'port'].includes(key)) problems.push(`unknown setting "site.${key}"`);
+    for (const key of Object.keys(site)) if (!['repo', 'url', 'ref', 'port'].includes(key)) problems.push(`unknown setting "site.${key}"`);
+    if (site.url !== undefined && site.url !== '' && !/^https?:\/\/[^/\s]+/.test(site.url)) problems.push('"site.url" must be the live website\'s address, starting with https://');
     if (typeof site.repo !== 'string' || !site.repo.trim()) problems.push('"site.repo" must be the path to the website repo');
     if (site.ref !== undefined && (typeof site.ref !== 'string' || !site.ref.trim())) problems.push('"site.ref" must be a non-empty string');
     if (site.port !== undefined && !(Number.isInteger(site.port) && site.port >= 1024 && site.port <= 65535)) {
@@ -75,6 +76,7 @@ export function checkConfig(raw, root = ROOT) {
     language: raw.language ?? DEFAULTS.language,
     site: {
       repo: isAbsolute(site.repo) ? site.repo : resolve(root, site.repo),
+      url: site.url || null,
       ref: site.ref ?? DEFAULTS.ref,
       port: site.port ?? DEFAULTS.port,
     },

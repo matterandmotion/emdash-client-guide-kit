@@ -11,70 +11,51 @@ site to upgrade.
 
 **Status:** in development. Not ready to use yet.
 
-## Working on the kit
+## Using it
 
-Needs Node 22.12 or newer (`.node-version` says 24), git and tar.
+Needs Node 22.12 or newer, git and tar, and the website's git repo on the same machine.
 
-```bash
-npm install
-npm test                  # the kit's own tests
-npm run build             # the guide builds
-npm run kit -- help       # the kit's commands
-npm run kit -- doctor     # checks guide.config.json and the website repo it names
-npm run site              # starts the local copy of the website (stop | status | reset)
-npm run discover          # reads its admin into src/data/site/ and lists what changed
-npm run sample:export     # sample content from a copy of the developer's local database
-npm run shots             # screenshots listed in shots/*.mjs, from the local copy
-npm run coverage          # adds what the guide must cover to coverage.json
-npm run check             # builds the guide and checks it (exits 1 when it isn't ready)
-```
+1. Create the guide from this template, as a private repo next to the website's:
 
-The local copy of the website (`npm run site`) is what the guide's screenshots and field
-tables come from. It's built from the website repo at one commit, in `.local-site/`, with
-a fresh database seeded from the website's seed file. The guide's `sample/seed.json` can
-supply the content. `npm run sample:export` makes it from a **copy** of the developer's
-local dev database: published entries only, media files made smaller, and a list of
-anything that looks personal to review. The copy runs in dev mode on localhost without Cloudflare credentials.
-It never touches the website repo, the developer's own database or the live site.
+   ```bash
+   gh repo create acme-guide --private --template matterandmotion/emdash-client-guide-kit --clone
+   ```
 
-`npm run discover` reads the copy's admin into `src/data/site/model.json` (every
-collection, block type and field, as the admin labels them) and `profile.json` (EmDash
-version, languages, plugins and their admin pages, hidden admin areas, taxonomies, menus).
-Articles show fields with `<Fields>`, which takes its labels from that model. A field the
-model doesn't have stops the build:
+2. Open it with your coding agent and ask it to write the guide for the website. It starts at
+   [AGENTS.md](AGENTS.md) and follows [kit/playbook/](kit/playbook/). Along the way it will ask
+   you:
+   - where the website repo is
+   - which of your local databases holds the site's real content
+   - what the client calls things
+   - who to name for changes in the code
+3. Review what it wrote, then publish the guide behind access control
+   ([kit/playbook/08-publishing.md](kit/playbook/08-publishing.md)).
 
-```mdx
-import Fields from '@kit/components/Fields.astro';
+When the website changes, ask the agent to refresh the guide
+([kit/playbook/07-refresh.md](kit/playbook/07-refresh.md)).
 
-<Fields collection="projects" />
-<Fields collection="projects" rows="gallery" />
-<Fields block="faq_item" />
-```
+## What the kit does
 
-`npm run shots` takes the screenshots listed in the guide's `shots/<group>.mjs` from the
-local copy. It covers admin screens, runs of fields, editor panels and public pages, all
-read-only: admin writes and requests to the live site's domains are blocked. Each screenshot
-records the EmDash version and website commit it came from. Articles show them with
-`<Screen>`, which shows a placeholder for one not taken yet:
+- **A local copy of the website** (`npm run site`): built from the website repo at one commit,
+  with a fresh database and, optionally, sample content from a copy of the developer's local
+  database (`npm run sample:export`). It runs on localhost without Cloudflare credentials and
+  never touches the website repo, the developer's database or the live site.
+- **The admin, read from the copy:**
+  - `npm run discover`: every collection and field with the admin's own labels, the EmDash
+    version, languages, plugins, hidden areas
+  - `npm run kit -- admin-map`: every screen's buttons and headings
+- **What the guide must cover** (`npm run coverage`): the kit's EmDash checklist, verified
+  against running admins and filtered to what applies to the site and its version, plus the
+  site's own collections and plugin pages.
+- **Field tables and screenshots that can be regenerated:**
+  - `<Fields>` tables built from the model
+  - read-only screenshots from shot lists (`npm run shots`), shown with `<Screen>`
+- **A gate** (`npm run check`): the guide doesn't pass while anything is uncovered, a field or
+  screenshot is missing, a link is broken, or something private shows.
 
-```mdx
-import Screen from '@kit/components/Screen.astro';
-
-<Screen name="home/page" alt="The top of the home page" />
-```
-
-`npm run coverage` (with `--details`: what each item should cover, and what changed in
-which EmDash version) works out what the guide must account for. That's the items of the
-kit's EmDash checklist (`kit/checklist/`) that apply to this site, and the site's own
-collections, block types, plugin admin pages, taxonomies, menus and widget areas. Each goes
-into `coverage.json` as documented (on which page), not applicable (why), or still to do.
-`npm run check` builds the guide and fails while anything is missing. It checks coverage,
-fields missing from the tables, screenshots still to take, broken links and anchors, and
-anything private on a page (email addresses outside an allowlist, tokens, local addresses).
-It warns about screenshots taken from another EmDash version.
-
-`kit/` belongs to the kit; everything else belongs to a guide made from it. See
-[kit/README.md](kit/README.md).
+How an agent uses all this is in [AGENTS.md](AGENTS.md) and [kit/playbook/](kit/playbook/).
+`kit/` belongs to the kit; everything else belongs to a guide made from it
+([kit/README.md](kit/README.md)). Changing the kit itself: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

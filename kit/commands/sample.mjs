@@ -9,10 +9,10 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { binOf } from '../lib/emdash-cli.mjs';
 import { PATHS, isServing, prepareSnapshot, safeEnv, siteUrl, startServer, stopServer, waitUntilFree } from '../lib/local-site.mjs';
-import { contentOnly, danglingRefs, mediaRefs, personalData, pickContent, safeFilename, storageKeyOf } from '../lib/sample.mjs';
+import { contentOnly, danglingRefs, looksLikePeopleData, mediaRefs, personalData, pickContent, safeFilename, storageKeyOf } from '../lib/sample.mjs';
 import { checkRepo, resolveCommit } from '../lib/site-repo.mjs';
 
-export const summary = "Make sample/seed.json from a copy of the developer's local database.";
+export const summary = "export: sample/seed.json from a copy of a local database (npm run sample:export).";
 export const usage = `Usage: npm run sample:export -- [options]
 
 Makes the guide's sample content from the developer's local dev database of the website, so
@@ -23,8 +23,13 @@ rebuilds the local copy with it.
 
 Options:
   --database <file>  the local database to copy, relative to the website repo or absolute.
-                     Without it, the kit lists the ones it finds (SQLite files, and D1's local
-                     state in .wrangler/) and uses the only one, or asks you to choose.
+                     Without it, the kit only lists the ones it finds (SQLite files, and D1's
+                     local state in .wrangler/) and changes nothing: ask the developer which
+                     one to use, and whether it holds data copied from the live site.
+  --skip <a,b>       leave these collections out
+  --include <a,b>    keep collections the kit leaves out because their name looks like
+                     people's data (submissions, forms, orders, customers, messages, bookings…),
+                     after checking they hold none
   --uploads <dir>    a folder holding the database's media files, when they aren't in the
                      website repo's usual places
   --limit <n>        keep at most n entries per collection (plus their translations and every
@@ -144,6 +149,8 @@ export async function run(args) {
       limit: { type: 'string' },
       'max-size': { type: 'string' },
       'keep-drafts': { type: 'boolean' },
+      skip: { type: 'string' },
+      include: { type: 'string' },
     },
   });
   if ((positionals[0] ?? 'export') !== 'export') throw new KitError(`Unknown action "${positionals[0]}". ${usage}`);
@@ -160,16 +167,15 @@ export async function run(args) {
   // 1. the database to read, copied first
   let database = values.database ? (isAbsolute(values.database) ? values.database : resolve(repo, values.database)) : null;
   if (!database) {
+    // never choose for the developer: which database holds the real content is theirs to say
     const candidates = databaseCandidates(repo);
-    if (candidates.length === 1) database = candidates[0].file;
-    else {
-      const list = candidates.map((c) => `  ${c.rel}  (${mb(c.size)}, changed ${c.mtime.toISOString().slice(0, 16).replace('T', ' ')} UTC)`).join('\n');
-      throw new KitError(
-        candidates.length
-          ? `Found several local databases; choose one with --database <file> (usually the newest):\n${list}`
-          : 'Found no local database in the website repo. Point at one with --database <file>.',
-      );
-    }
+    const list = candidates.map((c) => `  ${c.rel}  (${mb(c.size)}, changed ${c.mtime.toISOString().slice(0, 16).replace('T', ' ')} UTC)`).join('\n');
+    log(
+      candidates.length
+        ? `Local databases in the website repo, newest first:\n${list}\n\nAsk the developer which one holds the site's content (and whether it holds data copied from the live site), then run:\n  npm run sample:export -- --database <file>`
+        : 'Found no local database in the website repo. Ask the developer where it is, then run: npm run sample:export -- --database <file>',
+    );
+    return 0;
   }
   if (!existsSync(database)) throw new KitError(`No database at ${database}.`);
   const work = join(PATHS.dir, 'export');
@@ -198,6 +204,18 @@ export async function run(args) {
 
   // 3. content only, published only, limited if asked
   const sample = contentOnly(exported);
+  const include = new Set((values.include ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+  const skip = new Set((values.skip ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+  const labels = Object.fromEntries((exported.collections ?? []).map((c) => [c.slug, c.label ?? c.slug]));
+  for (const name of [...include, ...skip]) if (!sample.content?.[name]) throw new KitError(`--include/--skip: no collection "${name}" in the export (${Object.keys(sample.content ?? {}).join(', ')})`);
+  const leftOut = [];
+  for (const slug of Object.keys(sample.content ?? {})) {
+    const people = looksLikePeopleData(slug, labels[slug]);
+    if (skip.has(slug) || (people && !include.has(slug))) {
+      leftOut.push(`${slug}${people && !skip.has(slug) ? ' (looks like people\'s data)' : ''}`);
+      delete sample.content[slug];
+    }
+  }
   const picked = pickContent(sample.content ?? {}, { keepDrafts: values['keep-drafts'], limit });
   sample.content = picked.content;
   const dangling = danglingRefs(sample.content);
@@ -263,6 +281,7 @@ export async function run(args) {
   // 5. what was written, and what to review
   const counts = Object.entries(sample.content).map(([c, e]) => `${c} ${e.length}`).join(', ');
   log(`\nWrote sample/seed.json: ${counts || 'no content'}`);
+  if (leftOut.length) log(`  left out these collections: ${leftOut.join(', ')} (--include <slug> keeps one that holds no personal data)`);
   if (picked.drafts) log(`  left out ${picked.drafts} unpublished entries${values['keep-drafts'] ? '' : ' (--keep-drafts keeps them)'}`);
   if (limit) log(`  --limit ${limit}: left out ${picked.limited}; kept ${picked.added} more because kept entries link to them`);
   log(`Wrote sample/media/: ${names.size} files, ${mb(after)} (from ${mb(before)}; images at most ${maxSize} px, metadata removed)`);

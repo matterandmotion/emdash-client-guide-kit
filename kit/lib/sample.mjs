@@ -149,3 +149,14 @@ export function personalData(seed) {
   for (const key of CONTENT_KEYS) if (seed[key] !== undefined) walk(seed[key], key);
   return found;
 }
+
+/** Words in a collection's name that mean it holds what people sent or are: left out of samples by default. */
+const PEOPLE_WORDS = new Set(
+  'submission submissions enquiry enquiries inquiry inquiries lead leads order orders booking bookings reservation reservations application applications applicant applicants subscriber subscribers signup signups registration registrations message messages payment payments invoice invoices ticket tickets response responses rsvp rsvps donation donations donor donors'.split(' '),
+);
+
+/** True when a collection's slug or label looks like people's data (form submissions, orders…). */
+export function looksLikePeopleData(slug, label = '') {
+  const words = `${slug} ${label ?? ''}`.toLowerCase().split(/[^a-z]+/);
+  return words.some((w) => PEOPLE_WORDS.has(w));
+}

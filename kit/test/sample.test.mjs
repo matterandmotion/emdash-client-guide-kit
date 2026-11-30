@@ -76,3 +76,13 @@ test('flags emails and phone numbers for review', () => {
   assert.deepEqual(found.map((f) => [f.kind, f.value]), [['email', 'jane@example.com'], ['phone', '+49 30 1234 5678']]);
   assert.equal(found[0].path, 'content.people[0].data.bio');
 });
+
+test('collections that look like people\'s data are recognised by whole words', async () => {
+  const { looksLikePeopleData } = await import('../lib/sample.mjs');
+  for (const [slug, label] of [['contact_submissions', 'Contact Submissions'], ['free_trial_submissions', 'Free Trial Submissions'], ['orders', 'Orders'], ['x', 'Booking requests'], ['enquiries', '']]) {
+    assert.equal(looksLikePeopleData(slug, label), true, slug);
+  }
+  for (const [slug, label] of [['page_contact', 'Page — Contact'], ['team_members', 'Team'], ['services', 'Services'], ['page_free_trial', 'Page — Free trial'], ['testimonials', 'Testimonials'], ['clients', 'Our clients'], ['reviews', 'About — Customer reviews']]) {
+    assert.equal(looksLikePeopleData(slug, label), false, slug);
+  }
+});

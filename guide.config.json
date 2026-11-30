@@ -5,6 +5,7 @@
   "language": "en",
   "site": {
     "repo": "../website",
+    "url": "",
     "ref": "HEAD",
     "port": 4340
   },
@@ -12,5 +13,8 @@
   "documented": {
     "emdash": null,
     "siteCommit": null
+  },
+  "privacy": {
+    "allow": []
   }
 }
