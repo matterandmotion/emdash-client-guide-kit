@@ -197,6 +197,29 @@ export function stopServer() {
   spawnSync(process.execPath, [astro.file, 'dev', 'stop'], { cwd: PATHS.site, env: safeEnv(), stdio: 'ignore' });
 }
 
+/**
+ * The website's public host names, as far as its config files say: Wrangler routes and
+ * EMDASH_SITE_URL, and Astro's `site`. Screenshots block requests to them, so nothing reaches the
+ * live site even when the copy writes absolute URLs into its pages.
+ */
+export function publicHosts(dir = PATHS.site) {
+  const hosts = new Set();
+  const read = (name) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8') : '');
+  const addUrl = (value) => {
+    const cleaned = value.trim().replace(/\/\*.*$/, '').replace(/^\*\./, '');
+    try {
+      hosts.add(new URL(/^https?:\/\//.test(cleaned) ? cleaned : `https://${cleaned}`).hostname);
+    } catch {}
+  };
+  const wrangler = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].map(read).join('\n');
+  for (const m of wrangler.matchAll(/["']?pattern["']?\s*[:=]\s*["']([^"']+)["']/g)) addUrl(m[1]);
+  for (const m of wrangler.matchAll(/["']?EMDASH_SITE_URL["']?\s*[:=]\s*["']([^"']+)["']/g)) addUrl(m[1]);
+  const astro = ['astro.config.mjs', 'astro.config.ts', 'astro.config.js'].map(read).join('\n');
+  for (const m of astro.matchAll(/\bsite\s*:\s*["'`](https?:\/\/[^"'`]+)["'`]/g)) addUrl(m[1]);
+  for (const local of ['localhost', '127.0.0.1']) hosts.delete(local);
+  return [...hosts];
+}
+
 /** Waits for a stopped dev server to let go of its port. */
 export async function waitUntilFree(port, timeoutMs = 30_000) {
   const until = Date.now() + timeoutMs;

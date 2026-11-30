@@ -24,6 +24,7 @@ npm run kit -- doctor     # checks guide.config.json and the website repo it nam
 npm run site              # starts the local copy of the website (stop | status | reset)
 npm run discover          # reads its admin into src/data/site/ and lists what changed
 npm run sample:export     # sample content from a copy of the developer's local database
+npm run shots             # screenshots listed in shots/*.mjs, from the local copy
 ```
 
 The local copy of the website (`npm run site`) is what the guide's screenshots and field
@@ -46,6 +47,18 @@ import Fields from '@kit/components/Fields.astro';
 <Fields collection="projects" />
 <Fields collection="projects" rows="gallery" />
 <Fields block="faq_item" />
+```
+
+`npm run shots` takes the screenshots listed in the guide's `shots/<group>.mjs` from the
+local copy. It covers admin screens, runs of fields, editor panels and public pages, all
+read-only: admin writes and requests to the live site's domains are blocked. Each screenshot
+records the EmDash version and website commit it came from. Articles show them with
+`<Screen>`, which shows a placeholder for one not taken yet:
+
+```mdx
+import Screen from '@kit/components/Screen.astro';
+
+<Screen name="home/page" alt="The top of the home page" />
 ```
 
 `kit/` belongs to the kit; everything else belongs to a guide made from it. See
