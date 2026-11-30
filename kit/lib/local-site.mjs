@@ -12,7 +12,7 @@ import { connect } from 'node:net';
 import { KitError, ROOT } from './config.mjs';
 import { binOf } from './emdash-cli.mjs';
 import { getJson, waitFor } from './local.mjs';
-import { readAt } from './site-repo.mjs';
+import { packageManagerAt, readAt } from './site-repo.mjs';
 
 export const DIR = join(ROOT, '.local-site');
 export const PATHS = {
@@ -195,6 +195,50 @@ export function stopServer() {
   if (!existsSync(join(PATHS.site, 'node_modules', 'astro'))) return;
   const astro = binOf(PATHS.site, 'astro');
   spawnSync(process.execPath, [astro.file, 'dev', 'stop'], { cwd: PATHS.site, env: safeEnv(), stdio: 'ignore' });
+}
+
+/** Waits for a stopped dev server to let go of its port. */
+export async function waitUntilFree(port, timeoutMs = 30_000) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (!(await portInUse(port))) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new KitError(`The local copy didn't stop: port ${port} is still in use.`);
+}
+
+/**
+ * Makes sure .local-site/site holds the website at `commit` with its dependencies installed,
+ * stopping a running copy first when anything has to change. `fresh` unpacks again even when the
+ * commit is the same, which throws the local database away (node_modules is kept when the
+ * dependencies are unchanged). Returns the updated state.
+ */
+export async function prepareSnapshot({ repo, commit, port, fresh = false, why = 'a fresh database', log }) {
+  let state = readState();
+  const deps = dependencyHash(repo, commit);
+  const current = state.commit === commit && existsSync(join(PATHS.site, 'package.json'));
+  const needsUnpack = !current || fresh;
+  const needsInstall = needsUnpack ? state.deps !== deps : state.deps !== deps || !existsSync(join(PATHS.site, 'node_modules'));
+  if ((needsUnpack || needsInstall) && ((await isServing(siteUrl(port))) || existsSync(PATHS.pid))) {
+    log('Stopping the running local copy');
+    stopServer();
+    await waitUntilFree(port);
+  }
+  if (needsUnpack) {
+    const keepModules = state.deps === deps && existsSync(join(PATHS.site, 'node_modules'));
+    log(`Unpacking ${current ? why : `the website at ${commit.slice(0, 12)}`}`);
+    await unpackSnapshot(repo, commit, { keepModules });
+    state = { commit, deps: keepModules ? deps : null };
+    writeState(state);
+  }
+  if (state.deps !== deps || !existsSync(join(PATHS.site, 'node_modules'))) {
+    const pm = packageManagerAt(repo, commit);
+    log(`Installing the website's dependencies with ${pm} (log: ${PATHS.installLog.slice(ROOT.length + 1)})`);
+    installDependencies(pm);
+    state.deps = deps;
+    writeState(state);
+  }
+  return state;
 }
 
 /**

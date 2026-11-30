@@ -8,12 +8,12 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { binOf, emdashCli } from '../lib/emdash-cli.mjs';
 import {
-  PATHS, dependencyHash, devSignIn, installDependencies, isServing, portInUse, readSession, readState, safeEnv, safetyNotes, siteUrl,
-  startServer, stopServer, unpackSnapshot, writeState,
+  PATHS, devSignIn, isServing, portInUse, prepareSnapshot, readSession, readState, safeEnv, safetyNotes, siteUrl, startServer, stopServer,
+  waitUntilFree, writeState,
 } from '../lib/local-site.mjs';
 import { runMediaPhase } from '../lib/media-phase.mjs';
 import { extractFileMedia, mergeSeeds, seedFingerprint } from '../lib/seed.mjs';
-import { checkRepo, findSeedPath, packageManagerAt, readAt, resolveCommit } from '../lib/site-repo.mjs';
+import { checkRepo, findSeedPath, readAt, resolveCommit } from '../lib/site-repo.mjs';
 
 export const summary = 'Start, stop or reset the local copy of the website.';
 export const usage = `Usage: npm run site [-- start | stop | status | reset]
@@ -83,7 +83,6 @@ async function start({ reset = false } = {}) {
   const commit = resolveCommit(repo, config.site.ref);
   const url = siteUrl(port);
   let state = readState();
-  const deps = dependencyHash(repo, commit);
   const local = localSeed(repo, commit);
 
   // state.dbSeed: the seed the database has been given; state.ready: the seed whose whole setup
@@ -96,31 +95,17 @@ async function start({ reset = false } = {}) {
     return 0;
   }
 
-  if (running || existsSync(PATHS.pid)) {
+  const freshDb = reset || Boolean(state.dbSeed && !ready);
+  const why = reset
+    ? 'reset: a fresh database'
+    : state.dbSeed === local.fingerprint
+      ? 'the last setup did not finish: a fresh database'
+      : 'the seed changed: a fresh database';
+  state = await prepareSnapshot({ repo, commit, port, fresh: freshDb, why, log });
+  if ((await isServing(url)) || existsSync(PATHS.pid)) {
     log('Stopping the running local copy');
     stopServer();
     await waitUntilFree(port);
-  }
-  if (!snapshotCurrent || reset || (state.dbSeed && !ready)) {
-    const keepModules = state.deps === deps && existsSync(join(PATHS.site, 'node_modules'));
-    const why = !snapshotCurrent
-      ? `the website at ${commit.slice(0, 12)}`
-      : reset
-        ? 'reset: a fresh database'
-        : state.dbSeed === local.fingerprint
-          ? 'the last setup did not finish: a fresh database'
-          : 'the seed changed: a fresh database';
-    log(`Unpacking ${why}`);
-    await unpackSnapshot(repo, commit, { keepModules });
-    state = { commit, deps: keepModules ? deps : null };
-    writeState(state);
-  }
-  if (state.deps !== deps || !existsSync(join(PATHS.site, 'node_modules'))) {
-    const pm = packageManagerAt(repo, commit);
-    log(`Installing the website's dependencies with ${pm} (log: ${relative(ROOT, PATHS.installLog)})`);
-    installDependencies(pm);
-    state.deps = deps;
-    writeState(state);
   }
   for (const note of safetyNotes()) log(`note: ${note}`);
 
@@ -160,16 +145,6 @@ async function start({ reset = false } = {}) {
   }
   await status();
   return 0;
-}
-
-/** Waits for a stopped dev server to let go of its port. */
-async function waitUntilFree(port, timeoutMs = 30_000) {
-  const until = Date.now() + timeoutMs;
-  while (Date.now() < until) {
-    if (!(await portInUse(port))) return;
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new KitError(`The local copy didn't stop: port ${port} is still in use.`);
 }
 
 async function status() {

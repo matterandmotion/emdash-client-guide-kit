@@ -18,6 +18,7 @@ const COMMANDS = {
   doctor: () => import('../commands/doctor.mjs'),
   site: () => import('../commands/site.mjs'),
   discover: () => import('../commands/discover.mjs'),
+  sample: () => import('../commands/sample.mjs'),
 };
 
 async function help() {
