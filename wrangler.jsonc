@@ -1,0 +1,16 @@
+// Publishing the guide to Cloudflare Workers, behind Cloudflare Access. Optional: see
+// kit/playbook/08-publishing.md. `npm run access -- setup` and `npm run deploy` read this file.
+{
+  // The guide's Worker. Give it a name of its own before anything else, such as
+  // "acme-website-guide": another guide in the same account under the same name is replaced.
+  "name": "rename-me-website-guide",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  // Off until Access protects the Worker; `npm run access -- setup` turns it on.
+  "workers_dev": false,
+  // Preview addresses for each version. Access protects them too, but the guide doesn't need them.
+  "preview_urls": false
+}

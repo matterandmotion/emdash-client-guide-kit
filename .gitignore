@@ -6,3 +6,5 @@ node_modules/
 .local-site/
 .env
 .DS_Store
+# wrangler (npm run deploy)
+.wrangler/
