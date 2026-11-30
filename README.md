@@ -22,6 +22,7 @@ npm run build             # the guide builds
 npm run kit -- help       # the kit's commands
 npm run kit -- doctor     # checks guide.config.json and the website repo it names
 npm run site              # starts the local copy of the website (stop | status | reset)
+npm run discover          # reads its admin into src/data/site/ and lists what changed
 ```
 
 The local copy of the website (`npm run site`) is what the guide's screenshots and field
@@ -29,6 +30,20 @@ tables come from. It's built from the website repo at one commit, in `.local-sit
 a fresh database seeded from the website's seed file. The guide's `sample/seed.json` can
 supply the content. The copy runs in dev mode on localhost without Cloudflare credentials.
 It never touches the website repo, the developer's own database or the live site.
+
+`npm run discover` reads the copy's admin into `src/data/site/model.json` (every
+collection, block type and field, as the admin labels them) and `profile.json` (EmDash
+version, languages, plugins and their admin pages, hidden admin areas, taxonomies, menus).
+Articles show fields with `<Fields>`, which takes its labels from that model. A field the
+model doesn't have stops the build:
+
+```mdx
+import Fields from '@kit/components/Fields.astro';
+
+<Fields collection="projects" />
+<Fields collection="projects" rows="gallery" />
+<Fields block="faq_item" />
+```
 
 `kit/` belongs to the kit; everything else belongs to a guide made from it. See
 [kit/README.md](kit/README.md).

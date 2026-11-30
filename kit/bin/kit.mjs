@@ -17,6 +17,7 @@ for (const stream of [process.stdout, process.stderr]) {
 const COMMANDS = {
   doctor: () => import('../commands/doctor.mjs'),
   site: () => import('../commands/site.mjs'),
+  discover: () => import('../commands/discover.mjs'),
 };
 
 async function help() {
