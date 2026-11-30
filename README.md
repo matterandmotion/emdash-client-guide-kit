@@ -21,7 +21,14 @@ npm test                  # the kit's own tests
 npm run build             # the guide builds
 npm run kit -- help       # the kit's commands
 npm run kit -- doctor     # checks guide.config.json and the website repo it names
+npm run site              # starts the local copy of the website (stop | status | reset)
 ```
+
+The local copy of the website (`npm run site`) is what the guide's screenshots and field
+tables come from. It's built from the website repo at one commit, in `.local-site/`, with
+a fresh database seeded from the website's seed file. The guide's `sample/seed.json` can
+supply the content. The copy runs in dev mode on localhost without Cloudflare credentials.
+It never touches the website repo, the developer's own database or the live site.
 
 `kit/` belongs to the kit; everything else belongs to a guide made from it. See
 [kit/README.md](kit/README.md).

@@ -5,8 +5,18 @@
  */
 import { KitError } from '../lib/config.mjs';
 
+// When the output is piped into something that stops reading (`| head`), keep working quietly
+// instead of crashing halfway through a command.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (err) => {
+    if (err.code === 'EPIPE') stream.write = () => true;
+    else throw err;
+  });
+}
+
 const COMMANDS = {
   doctor: () => import('../commands/doctor.mjs'),
+  site: () => import('../commands/site.mjs'),
 };
 
 async function help() {

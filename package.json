@@ -11,6 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "kit": "node kit/bin/kit.mjs",
+    "site": "node kit/bin/kit.mjs site",
     "test": "node --test 'kit/test/*.test.mjs'"
   },
   "dependencies": {
