@@ -48,6 +48,11 @@ The kit was built against two client sites, one on EmDash 1.3 (SQLite in dev) an
 them. Never commit anything from a client site: not screenshots, not samples, not discovered
 data.
 
+Changes to `AGENTS.md` or the playbook are best tried the way they're used: give a fresh agent,
+with no other context, a new guide made from the template and nothing but a developer's brief.
+Answer its questions as the developer would, then read its guide and its report on the kit.
+Use a public site (an EmDash starter) for agents from other providers.
+
 ## Keeping up with EmDash
 
 EmDash ships a minor version about every two weeks. Guides keep describing whatever version

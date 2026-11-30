@@ -86,3 +86,67 @@ test('collections that look like people\'s data are recognised by whole words', 
     assert.equal(looksLikePeopleData(slug, label), false, slug);
   }
 });
+
+test('links translated terms the way the database groups them', async () => {
+  const { linkTermTranslations } = await import('../lib/sample.mjs');
+  const taxonomies = [
+    { name: 'category', locale: 'en', terms: [{ slug: 'competition', label: 'Competition' }, { slug: 'campus', label: 'Campus' }] },
+    { name: 'category', locale: 'de', terms: [{ slug: 'wettbewerb', label: 'Wettbewerb' }, { slug: 'nur-de', label: 'Nur DE' }] },
+  ];
+  const dbTerms = [
+    { taxonomy: 'category', id: 'A', slug: 'competition', locale: 'en', group: 'A' },
+    { taxonomy: 'category', id: 'B', slug: 'wettbewerb', locale: 'de', group: 'A' },
+    { taxonomy: 'category', id: 'C', slug: 'campus', locale: 'en', group: 'C' },
+    { taxonomy: 'category', id: 'D', slug: 'nur-de', locale: 'de', group: 'D' },
+  ];
+  assert.equal(linkTermTranslations(taxonomies, dbTerms), 1);
+  assert.equal(taxonomies[1].terms[0].id, 'term:category:wettbewerb:de');
+  assert.equal(taxonomies[1].terms[0].translationOf, 'term:category:competition:en');
+  assert.equal(taxonomies[1].terms[1].translationOf, undefined);
+  assert.equal(taxonomies[0].terms[0].translationOf, undefined, 'the source term links to nothing');
+});
+
+test('stored entry IDs become $ref: and term IDs are reported', async () => {
+  const { rewriteStoredIds } = await import('../lib/sample.mjs');
+  const content = {
+    projects: [
+      { id: 'projects:school:de', slug: 'school', locale: 'de', data: { title: 'School' } },
+      { id: 'projects:school:en', slug: 'school', locale: 'en', translationOf: 'projects:school:de', data: { title: 'School' } },
+    ],
+    project_lists: [{ id: 'list-all', data: { items: [{ project: '01SCHOOLDE', column: '2' }], category: '01TERMGROUP', note: 'not an id' } }],
+  };
+  const ids = {
+    entries: [
+      { collection: 'projects', id: '01SCHOOLDE', slug: 'school', locale: 'de', group: '01SCHOOLDE' },
+      { collection: 'projects', id: '01SCHOOLEN', slug: 'school', locale: 'en', group: '01SCHOOLDE' },
+      { collection: 'project_lists', id: 'list-all', slug: null, locale: 'de', group: 'list-all' },
+    ],
+    terms: [{ taxonomy: 'category', id: '01TERMGROUP', slug: 'campus', locale: 'de', group: '01TERMGROUP' }],
+  };
+  const { rewritten, termRefs } = rewriteStoredIds(content, ids);
+  assert.equal(rewritten, 1);
+  assert.equal(content.project_lists[0].data.items[0].project, '$ref:projects:school:de');
+  assert.deepEqual(termRefs, { '01TERMGROUP': { taxonomy: 'category', slug: 'campus', locale: 'de' } });
+  assert.equal(content.project_lists[0].data.note, 'not an id');
+});
+
+test('flags test-like entries and redirects for review', async () => {
+  const { reviewHints } = await import('../lib/sample.mjs');
+  const hints = reviewHints({
+    content: { archive: [{ slug: 'beispiel-schulhof', data: { title: 'Beispiel – Schulhof' } }, { slug: 'rheinufer', data: { title: 'Rheinufer Mainz' } }] },
+    redirects: [{ source: '/archive/testeintrag', destination: '/archive/beispiel' }],
+  });
+  assert.equal(hints.length, 2);
+  assert.match(hints[0], /Beispiel/);
+  assert.match(hints[1], /^redirects:/);
+});
+
+test('a stored ID whose entry was left out keeps its old value', async () => {
+  const { restoreDroppedIds } = await import('../lib/sample.mjs');
+  const content = { lists: [{ id: 'l', data: { items: [{ project: '$ref:projects:kept' }, { project: '$ref:projects:draft' }], link: '$ref:projects:draft-ref-field' } }], projects: [{ id: 'projects:kept', data: {} }] };
+  const restored = restoreDroppedIds(content, { 'projects:kept': '01KEPT', 'projects:draft': '01DRAFT' });
+  assert.equal(restored, 1);
+  assert.equal(content.lists[0].data.items[0].project, '$ref:projects:kept');
+  assert.equal(content.lists[0].data.items[1].project, '01DRAFT');
+  assert.equal(content.lists[0].data.link, '$ref:projects:draft-ref-field', 'real references stay (and are reported as dangling)');
+});

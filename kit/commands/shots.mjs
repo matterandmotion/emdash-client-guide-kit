@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { assertLocal, getJson } from '../lib/local.mjs';
 import { isServing, publicHosts, readSession } from '../lib/local-site.mjs';
-import { adminReady, fieldRect, HIDE_DEV_TOOLBAR, loadWholePage, panelRect, selectorRect, visibleImages } from '../lib/shots-browser.mjs';
+import { adminReady, fieldRect, rowRect, HIDE_DEV_TOOLBAR, loadWholePage, panelRect, selectorRect, visibleImages } from '../lib/shots-browser.mjs';
 
 export const summary = 'Take the screenshots listed in shots/*.mjs from the local copy.';
 export const usage = `Usage: npm run shots [-- <group>[:<prefix>] ...] [--list]
@@ -43,11 +43,13 @@ A shot list (shots/<group>.mjs) exports an array of shots:
   Admin shots, what to capture (default: the window):
     fields    [first, last]: the editor's fields from first to last (by slug)
     field     one field (by slug)
+    row       [list field, n]: the nth row (from 0) of a list field, e.g. ['gallery', 0]
     panel     a heading in the editor's right-hand panel, e.g. "Publish"
-    selector  any CSS selector
+    selector  any CSS or Playwright selector (e.g. "main", "text=Personal", "div:has-text('Stats')")
   Site shots:
     path      a page, e.g. "/en/projects"
     selector  the part of the page to capture (default: the window)
+    signedIn  true: as a signed-in editor sees the page, with EmDash's toolbar
   Both:
     wait      a CSS selector to wait for first
     actions   steps before the shot: ['click', sel], ['hover', sel], ['press', key],
@@ -55,7 +57,8 @@ A shot list (shots/<group>.mjs) exports an array of shots:
               ['wait', ms], ['top'], ['to', sel, offset?] (scroll sel near the top)
     width, height  the window (default 1280 × 820); pad: space around a part (default 12)
     maxh      cut a captured part to at most this height
-    grow      with selector: grow the window until the element fits; block: "start" or "center"
+    grow      with selector: grow the window until the element fits; block: "start" or "center".
+              Inside the editor, use grow: true, block: 'center' to keep the sticky bar out"
 
 Screenshots are taken at twice their size on the page, and stored as WebP at most 1600 px wide.`;
 
@@ -103,9 +106,9 @@ async function dismissWelcome(page, ms) {
   try {
     if (ms) await dialog.first().waitFor({ state: 'visible', timeout: ms });
   } catch {
-    return;
+    return false;
   }
-  if (!(await dialog.count())) return;
+  if (!(await dialog.first().isVisible().catch(() => false))) return false;
   for (const label of ['Get Started', 'Close']) {
     const button = dialog.locator(`button:has-text("${label}")`);
     if (await button.count()) {
@@ -114,6 +117,7 @@ async function dismissWelcome(page, ms) {
     }
   }
   await dialog.first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => page.keyboard.press('Escape'));
+  return true;
 }
 
 async function launch(chromium) {
@@ -191,7 +195,12 @@ export async function run(args) {
   await signIn.waitForFunction(adminReady, null, { timeout: 90_000 });
   // a new user first sees a welcome dialog; dismiss it before the read-only guard is on, so
   // EmDash can remember that it was seen
-  await dismissWelcome(signIn, 5000);
+  // the dialog can take a while to appear on a fresh database: look for it on a few loads
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!(await dismissWelcome(signIn, attempt === 0 ? 15_000 : 6000))) break;
+    await signIn.reload();
+    await signIn.waitForFunction(adminReady, null, { timeout: 90_000 });
+  }
   await signIn.close();
   await admin.route('**/*', guard(true));
   // the website, as a visitor sees it
@@ -243,7 +252,15 @@ export async function run(args) {
     for (height of [820, 1600, 2600, 4000]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(350);
-      r = await page.evaluate(rectFn, arg);
+      // a selector is measured through Playwright's locator, so its selector syntax (text=…,
+      // :has-text()) works here as it does everywhere else; the other parts are found in the page
+      r = rectFn === selectorRect
+        ? await page.locator(arg[0]).first().evaluate((el, block) => {
+            el.scrollIntoView({ block });
+            const b = el.getBoundingClientRect();
+            return { x: b.left, y: b.top, r: b.right, b: b.bottom };
+          }, arg[1]).catch(() => ({ error: `nothing matches ${arg[0]}` }))
+        : await page.evaluate(rectFn, arg);
       if (r.error) throw new KitError(r.error);
       if (r.b + pad <= height - 4 || height === 4000) break;
     }
@@ -258,7 +275,8 @@ export async function run(args) {
     const height = shot.height ?? 820;
     const pad = shot.pad ?? 12;
     if ((shot.kind ?? 'admin') === 'site') {
-      const page = await visitor.newPage();
+      // signedIn: the website as a signed-in editor sees it, with EmDash's toolbar (read-only)
+      const page = await (shot.signedIn ? admin : visitor).newPage();
       await page.setViewportSize({ width, height });
       await page.goto(site + (shot.path ?? '/'), { waitUntil: 'networkidle', timeout: 120_000 });
       await page.evaluate(loadWholePage);
@@ -295,6 +313,9 @@ export async function run(args) {
     const notice = page.locator("button:has-text('Dismiss')");
     if (await notice.count()) await notice.first().click();
     await dismissWelcome(page, 0);
+    if (await page.locator('[role=dialog]:has-text("Welcome to EmDash")').first().isVisible().catch(() => false)) {
+      throw new KitError('EmDash\'s welcome dialog covers the admin. Run npm run shots again: it dismisses the dialog when it signs in.');
+    }
     await page.waitForTimeout(900);
     if (shot.list && shot.locale) {
       await page.locator('main select, select').first().selectOption(shot.locale);
@@ -304,7 +325,14 @@ export async function run(args) {
     await page.evaluate(visibleImages);
 
     let image;
-    if (shot.fields || shot.field) {
+    if (shot.row) {
+      if (!shot.entry) throw new KitError('row needs an entry');
+      const [listSlug, index = 0] = shot.row;
+      const list = model.collections[shot.entry[0]].fields.find((f) => f.slug === listSlug);
+      if (!list?.fields?.length) throw new KitError(`"${listSlug}" is not a list field of ${shot.entry[0]}`);
+      const fields = model.collections[shot.entry[0]].fields;
+      image = await clip(page, rowRect, { label: list.label, rowLabel: list.fields[0].label, index, fieldIndex: fields.indexOf(list), count: fields.length }, { pad, width, maxh: shot.maxh });
+    } else if (shot.fields || shot.field) {
       if (!shot.entry) throw new KitError('fields and field need an entry');
       const fields = model.collections[shot.entry[0]].fields;
       const [first, last] = shot.fields ?? [shot.field, shot.field];

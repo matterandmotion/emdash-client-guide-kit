@@ -93,13 +93,33 @@ them:
 - **Anything else personal:** replace it with made-up details (`Jane Example`,
   `jane@example.com`) or remove the entry.
 
-The list only catches emails and phone numbers. **Read `sample/seed.json` yourself** for names,
-addresses, messages, unpublished announcements, internal notes and test entries. Tell the
-developer what you changed.
+The list only catches emails and phone numbers. `sample:export` also lists entries that look like
+tests or examples, and any redirects: keep only what the guide needs. **Read `sample/seed.json`
+yourself** for names, addresses, messages, unpublished announcements, internal notes and test
+entries. Tell the developer what you changed.
 
 `sample/` holds the client's content and pictures, and is committed with the guide. If the
 guide's repo is public, ask the developer first; they may prefer to keep `sample/` out of git
 (add it to `.gitignore`).
+
+### IDs stored in content
+
+Some sites store entries' or terms' IDs as plain values: a custom admin page that saves a list of
+projects, for example. Seeding gives every entry and term a new ID. `sample:export` handles it:
+- **Entry IDs** are rewritten so EmDash maps them to the new entries.
+- **Term IDs** can't be mapped that way. They're listed in `sample/ids.json`, with the term each
+  named. Look each one up in `sample/local-data.mjs` by taxonomy, slug and locale, and write the
+  new ID.
+- **Taxonomy terms' translation links**, which `export-seed` leaves out, are restored.
+
+If the content still names things that no longer exist (an arrangement saved by a custom admin
+page, say), recreate it in `sample/local-data.mjs` and say in `NOTES.md` that it's made up.
+
+### Match the live site's state
+
+A fresh local copy is "live" in **Settings › General › Site Status** (on sites that have it).
+If the live site is still in staging, set the copy the same way in `sample/local-data.mjs`
+(see the template), so the screenshots show the Staging badge and **Go live**.
 
 ### When seeding fails
 

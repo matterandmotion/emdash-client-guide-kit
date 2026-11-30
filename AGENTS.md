@@ -55,6 +55,7 @@ Check before changing anything:
 | 1. Set up the guide | `npm install`, `npm run kit -- doctor` | [01 Setup](kit/playbook/01-setup.md) |
 | 2. Start the local copy, with content | `npm run site`, `npm run sample:export` | [02 Local copy](kit/playbook/02-local-copy.md) |
 | 3. Learn the site, plan the guide | `npm run discover`, `npm run kit -- admin-map`, `npm run coverage -- --details` | [03 Plan](kit/playbook/03-plan.md) |
+| 3b. **Ask the developer**, all at once: the plan, and every question so far | | [03 › Ask](kit/playbook/03-plan.md#ask-the-developer-all-at-once) |
 | 4. Write the articles | | [04 Writing](kit/playbook/04-writing.md) |
 | 5. Take the screenshots | `npm run shots` | [05 Screenshots](kit/playbook/05-screenshots.md) |
 | 6. Check, and hand over for review | `npm run check` | [06 Check and review](kit/playbook/06-check-and-review.md) |

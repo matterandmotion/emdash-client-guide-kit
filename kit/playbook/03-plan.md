@@ -106,5 +106,21 @@ sidebar: [
 `src/content/docs/index.mdx` is a placeholder from the template: rewrite it as the guide's
 Welcome page ([04](04-writing.md#welcome-indexmdx)).
 
-Agree the plan with the developer before writing everything: show the article list and the
-not-applicable items with their reasons.
+## Ask the developer, all at once
+
+Before writing most of the guide, stop and send the developer one message with:
+- the article plan, and the items you'd mark not applicable, with reasons
+- every question the code and the admin didn't answer, numbered: which local database holds
+  the content, the contact for changes in the code, who uses the admin and with which role,
+  the client's words for things, whether email works on the live site, who looks after backups
+  and going live, and anything else you found
+
+The developer may answer later, so write what doesn't depend on the answers first (Getting
+started, a first page-by-page article as a sample of the style), commit, and end your turn
+with the questions. Record the answers in `NOTES.md`.
+
+## Labels that change with the language picker
+
+On a multilingual site, the admin shows a translated taxonomy's name in the sidebar in the
+language chosen in the list's language picker ("Projektkategorien" or "Project categories").
+`admin-map` records one of them; name both where it matters.

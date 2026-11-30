@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { binOf } from '../lib/emdash-cli.mjs';
 import { PATHS, isServing, prepareSnapshot, safeEnv, siteUrl, startServer, stopServer, waitUntilFree } from '../lib/local-site.mjs';
-import { contentOnly, danglingRefs, looksLikePeopleData, mediaRefs, personalData, pickContent, safeFilename, storageKeyOf } from '../lib/sample.mjs';
+import { contentOnly, danglingRefs, linkTermTranslations, looksLikePeopleData, mediaRefs, personalData, pickContent, readDatabaseIds, restoreDroppedIds, reviewHints, rewriteStoredIds, safeFilename, storageKeyOf } from '../lib/sample.mjs';
 import { checkRepo, resolveCommit } from '../lib/site-repo.mjs';
 
 export const summary = "export: sample/seed.json from a copy of a local database (npm run sample:export).";
@@ -216,9 +216,22 @@ export async function run(args) {
       delete sample.content[slug];
     }
   }
+  // what export-seed leaves out, from the database copy: the links between translated terms,
+  // and entry IDs that content stores as plain values. They become $ref: before entries are
+  // picked, so --limit keeps the entries they name and seeding maps them to the new IDs.
+  const ids = await readDatabaseIds(copy, Object.keys(sample.content ?? {}));
+  let linked = 0;
+  let stored = { rewritten: 0, termRefs: {} };
+  if (ids) {
+    linked = linkTermTranslations(sample.taxonomies, ids.terms);
+    stored = rewriteStoredIds(sample.content ?? {}, ids);
+  }
   const picked = pickContent(sample.content ?? {}, { keepDrafts: values['keep-drafts'], limit });
   sample.content = picked.content;
+  const putBack = restoreDroppedIds(sample.content, stored.original);
   const dangling = danglingRefs(sample.content);
+  const idsFile = join(ROOT, 'sample', 'ids.json');
+  rmSync(idsFile, { force: true });
 
   // 4. the media files it uses
   const refs = mediaRefs(sample);
@@ -228,7 +241,7 @@ export async function run(args) {
   const found = findByName(folders, keys);
   const missing = keys.filter((k) => !found.has(k));
   if (missing.length && existsSync(join(repo, '.wrangler', 'state'))) {
-    if (await isServing(siteUrl(port))) log('The local copy is running; it will be stopped and rebuilt afterwards.');
+    if (await isServing(siteUrl(port))) log('The local copy is running; it will be stopped (start it again with npm run site afterwards).');
     const fetched = await fetchFromWranglerState({ repo, commit, port, keys: missing, into: join(work, 'media') });
     for (const [k, v] of fetched) found.set(k, v);
   }
@@ -276,6 +289,7 @@ export async function run(args) {
 
   mkdirSync(join(ROOT, 'sample'), { recursive: true });
   writeFileSync(join(ROOT, 'sample', 'seed.json'), `${JSON.stringify(sample, null, 2)}\n`);
+  if (Object.keys(stored.termRefs).length) writeFileSync(idsFile, `${JSON.stringify({ about: 'Term IDs the sample content stores as plain values, and the term each named in the developer\'s database. Seeding gives terms new IDs: sample/local-data.mjs can look each up by taxonomy, slug and locale and write the new ID.', terms: stored.termRefs }, null, 2)}\n`);
   rmSync(work, { recursive: true, force: true });
 
   // 5. what was written, and what to review
@@ -290,6 +304,10 @@ export async function run(args) {
   const external = refs.length - localRefs.length;
   if (external) log(`  ${external} media references point at other sites; EmDash downloads them when seeding`);
   if (dangling.length) log(`  warning: ${dangling.length} references point at entries that aren't in the sample: ${dangling.slice(0, 3).join('; ')}`);
+  if (!ids) log('  note: this Node has no built-in SQLite, so term translations and stored IDs were not restored (Node 22.13 or newer has it)');
+  if (linked) log(`  linked ${linked} translated taxonomy terms (export-seed leaves those links out)`);
+  if (stored.rewritten) log(`  ${stored.rewritten - putBack} entry IDs stored in content now point at the seeded entries${putBack ? `; ${putBack} name entries left out (drafts…) and keep their old ID, as on the live site` : ''}`);
+  if (Object.keys(stored.termRefs).length) log(`  ${Object.keys(stored.termRefs).length} term IDs stored in content can't be mapped by seeding: see sample/ids.json, and fix them in sample/local-data.mjs`);
 
   const personal = personalData(sample);
   if (personal.length) {
@@ -297,6 +315,11 @@ export async function run(args) {
     for (const p of personal.slice(0, 30)) log(`  ${p.path}: ${p.kind} ${p.value}`);
     if (personal.length > 30) log(`  … and ${personal.length - 30} more`);
   } else log('\nNo email addresses or phone numbers found. Still read sample/seed.json for anything private before committing.');
+  const hints = reviewHints(sample);
+  if (hints.length) {
+    log('\nAlso check (remove what the guide doesn\'t need):');
+    for (const h of hints.slice(0, 30)) log(`  ${h}`);
+  }
   log('\nNext: npm run site (rebuilds the local copy with this sample)');
   return 0;
 }

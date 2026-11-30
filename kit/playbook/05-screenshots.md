@@ -39,7 +39,12 @@ EmDash version and website commit it came from.
 - **Then the parts:** a part of the page (`selector`) next to the fields that change it
   (`fields: [first, last]`, by slug). Fields are found by their admin label, so this works
   across EmDash versions.
+- **One row of a list field** with `row: ['gallery', 0]` (the list's slug and the row, from 0).
 - **Panels** of the editor, by their heading (`panel: 'Publish'`).
+- **The website as a signed-in editor sees it,** with EmDash's toolbar, with `signedIn: true`
+  on a site shot.
+- **A part of the editor by `selector`:** add `grow: true, block: 'center'` so the editor's
+  sticky bar stays out of the picture.
 - **Menus and dialogs**, with `actions`, for example
   `[['click', "button:has-text('Dev Admin')"], ['wait', 800]]`.
 - **Show the state the article describes.**
