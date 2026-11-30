@@ -36,6 +36,12 @@ const hasList = (profile, model, what) => {
   }
 };
 
+/** True when some collection or block type has a field (or a list row field) of this kind. */
+function usesFieldKind(model, kind) {
+  const inFields = (fields = []) => fields.some((f) => f.kind === kind || inFields(f.fields));
+  return [...Object.values(model.collections ?? {}), ...Object.values(model.blockTypes ?? {})].some((c) => inFields(c.fields));
+}
+
 /**
  * Whether a checklist item applies to this site. Every condition given must hold:
  *   multilingual: true|false     more than one content language
@@ -44,6 +50,8 @@ const hasList = (profile, model, what) => {
  *   collectionSupports: "seo"    some collection supports it (drafts, revisions, scheduling, seo…)
  *   has: "taxonomies"            the site has some (taxonomies, menus, widgetAreas, sections,
  *                                blockTypes, plugins, redirects)
+ *   fieldKind: "portableText"    some field (or list row field) is of that kind
+ *   adminLanguageChoice: true    the admin offers more than one language to choose from
  *   marketplace, coEditing: true|false
  */
 export function applies(item, { model, profile }) {
@@ -68,6 +76,13 @@ export function applies(item, { model, profile }) {
         break;
       case 'has':
         ok = hasList(profile, model, value);
+        break;
+      case 'fieldKind':
+        ok = usesFieldKind(model, value);
+        break;
+      case 'adminLanguageChoice':
+        // the admin offers every language unless the site's config limits it (admin.locales)
+        ok = (profile.adminLanguages === null || profile.adminLanguages === undefined || profile.adminLanguages.length > 1) === value;
         break;
       case 'marketplace':
       case 'coEditing':

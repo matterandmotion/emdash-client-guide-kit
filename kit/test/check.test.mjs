@@ -32,6 +32,10 @@ test('checklist conditions follow the site', () => {
   assert.equal(applies({ appliesIf: { collectionSupports: 'revisions' } }, site), true);
   assert.equal(applies({ appliesIf: { collectionSupports: 'seo' } }, site), false);
   assert.equal(applies({ appliesIf: { has: 'taxonomies' } }, site), true);
+  assert.equal(applies({ appliesIf: { fieldKind: 'image' } }, { model: { collections: { a: { fields: [{ kind: 'repeater', fields: [{ kind: 'image' }] }] } } }, profile }), true, 'kinds inside list rows count');
+  assert.equal(applies({ appliesIf: { fieldKind: 'portableText' } }, site), false);
+  assert.equal(applies({ appliesIf: { adminLanguageChoice: true } }, site), true, 'no admin.locales: every language');
+  assert.equal(applies({ appliesIf: { adminLanguageChoice: true } }, { model, profile: { ...profile, adminLanguages: ['en'] } }), false);
   assert.equal(applies({ since: '1.7.0' }, site), false, 'newer than the site');
   assert.equal(applies({ until: '1.6.0' }, site), false, 'gone in this version');
   assert.throws(() => applies({ id: 'x', appliesIf: { nonsense: 1 } }, site), /unknown appliesIf/);
@@ -100,6 +104,9 @@ test("the kit's checklist is well formed", () => {
     assert.ok(!ids.has(item.id), `duplicate ${item.id}`);
     ids.add(item.id);
     assert.ok(item.title && item.area && Array.isArray(item.cover) && item.cover.length, item.id);
+    for (const c of item.changes ?? []) assert.match(c.version, /^\d+\.\d+\.\d+$/, `${item.id}: ${c.version}`);
+    const versions = (item.changes ?? []).map((c) => c.version);
+    assert.deepEqual(versions, [...versions].sort((a, b) => compareVersions(b, a)), `${item.id}: changes newest first`);
     assert.doesNotThrow(() => applies(item, { model, profile }), item.id);
   }
 });
