@@ -69,6 +69,10 @@ export function safetyNotes() {
   }
   const envFiles = existsSync(PATHS.site) ? readdirSync(PATHS.site).filter((f) => /^(\.env|\.dev\.vars)/.test(f) && !/example|sample|template/.test(f)) : [];
   if (envFiles.length) notes.push(`The website repo commits ${envFiles.join(', ')}; the local copy reads it. Check it holds no real credentials.`);
+  const wrangler = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].map((f) => (existsSync(join(PATHS.site, f)) ? readFileSync(join(PATHS.site, f), 'utf8') : '')).join('\n');
+  if (/["']?(remote|experimental_remote)["']?\s*[:=]\s*true/.test(wrangler)) {
+    notes.push('The website\'s Wrangler config marks a binding as remote: in dev it would use the real Cloudflare resource. The local copy has no Cloudflare login, so it should fail to connect rather than reach it; check with the developer before going on.');
+  }
   return notes;
 }
 

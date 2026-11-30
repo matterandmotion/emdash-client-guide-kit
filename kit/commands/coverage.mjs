@@ -8,7 +8,7 @@ import { KitError, ROOT } from '../lib/config.mjs';
 import { compareVersions, requiredItems, syncCoverage } from '../lib/coverage.mjs';
 
 export const summary = 'Add what the guide must cover to coverage.json, and list what is left.';
-export const usage = `Usage: npm run coverage [-- --details]
+export const usage = `Usage: npm run coverage [-- --details] [--all]
 
 Works out what this guide must account for:
 - the items of the kit's EmDash checklist (kit/checklist/) that apply to this site
@@ -25,7 +25,9 @@ Fields deliberately left out of the field tables go under "fields": { "collectio
 
 --details  for each item still to do, also print what an article about it should cover, the
            EmDash docs page, and what changed in which EmDash version (marking the changes
-           this site's version has)`;
+           this site's version has)
+--all      list every item, not only those still to do (with --details: after an EmDash
+           update, to recheck the articles that are already written)`;
 
 export const FILE = join(ROOT, 'coverage.json');
 
@@ -57,7 +59,7 @@ export function loadDiscovery() {
 }
 
 export async function run(args = []) {
-  const { values } = parseArgs({ args, options: { details: { type: 'boolean' } } });
+  const { values } = parseArgs({ args, options: { details: { type: 'boolean' }, all: { type: 'boolean' } } });
   const { model, profile } = loadDiscovery();
   const checklist = loadChecklist();
   const byId = new Map(checklist.items.map((i) => [i.id, i]));
@@ -75,13 +77,13 @@ export async function run(args = []) {
   if (added.length) console.log(`Added ${added.length} as todo.`);
   if (stale.length) console.log(`No longer apply (remove them): ${stale.join(', ')}`);
   const areas = [...new Set(required.map((i) => i.area))];
-  const todo = required.filter((i) => coverage.items[i.id].status === 'todo').sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area));
+  const todo = required.filter((i) => values.all || coverage.items[i.id].status === 'todo').sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area));
   if (todo.length) {
-    console.log('\nStill to do:');
+    console.log(values.all ? '\nEvery item:' : '\nStill to do:');
     let area;
     for (const item of todo) {
       if (item.area !== area) console.log(`  ${(area = item.area)}`);
-      console.log(`    ${item.id.padEnd(34)} ${item.title}`);
+      console.log(`    ${item.id.padEnd(34)} ${item.title}${values.all ? `  [${coverage.items[item.id].status}]` : ''}`);
       const detail = values.details && byId.get(item.id);
       if (detail) {
         for (const c of detail.cover) console.log(`      - ${c}`);

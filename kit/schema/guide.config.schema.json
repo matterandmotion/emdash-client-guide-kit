@@ -39,6 +39,11 @@
           "minLength": 1,
           "description": "The website's git repository, relative to this file (or absolute). The kit only reads it."
         },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "The live website's public address, e.g. https://www.example.com. The guide names it (the admin is at <url>/_emdash/admin), and screenshots never load anything from it."
+        },
         "ref": {
           "type": "string",
           "default": "HEAD",

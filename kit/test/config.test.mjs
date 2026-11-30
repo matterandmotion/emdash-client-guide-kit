@@ -18,6 +18,12 @@ test('keeps an absolute website repo path', () => {
   assert.equal(config.site.port, 4400);
 });
 
+test('site.url is the live address, or left empty', () => {
+  assert.equal(checkConfig({ title: 'T', site: { repo: 'r', url: 'https://www.example.com' } }, '/g').site.url, 'https://www.example.com');
+  assert.equal(checkConfig({ title: 'T', site: { repo: 'r', url: '' } }, '/g').site.url, null);
+  assert.throws(() => checkConfig({ title: 'T', site: { repo: 'r', url: 'example.com' } }, '/g'), /site.url/);
+});
+
 test('lists every problem at once', () => {
   assert.throws(
     () => checkConfig({ title: '', site: { port: 80 }, extra: true }),

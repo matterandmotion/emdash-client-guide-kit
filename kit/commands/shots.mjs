@@ -147,6 +147,7 @@ export async function run(args) {
   assertLocal(site);
   const model = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'site', 'model.json'), 'utf8'));
   const blockedHosts = new Set(publicHosts());
+  if (config.site.url) blockedHosts.add(new URL(config.site.url).hostname);
 
   let playwright;
   try {
