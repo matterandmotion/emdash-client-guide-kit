@@ -1,0 +1,379 @@
+/**
+ * `kit shots`: takes the guide's screenshots from the local copy of the website, so they can all
+ * be taken again when the admin or the site changes.
+ */
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
+import { assertLocal, getJson } from '../lib/local.mjs';
+import { isServing, publicHosts, readSession } from '../lib/local-site.mjs';
+import { adminReady, fieldRect, rowRect, HIDE_DEV_TOOLBAR, loadWholePage, panelRect, selectorRect, visibleImages } from '../lib/shots-browser.mjs';
+
+export const summary = 'Take the screenshots listed in shots/*.mjs from the local copy.';
+export const usage = `Usage: npm run shots [-- <group>[:<prefix>] ...] [--list]
+
+Takes the screenshots listed in shots/<group>.mjs from the running local copy of the website
+(npm run site) into src/assets/screens/<name>.webp, and records in src/assets/screens/screens.json
+which EmDash version and website commit each was taken from.
+
+  npm run shots                    every shot
+  npm run shots -- home pages      only shots/home.mjs and shots/pages.mjs
+  npm run shots -- home:admin-     only shots in home.mjs whose name starts with admin-
+  npm run shots -- --list          list the shots without taking them
+
+Shots never change content: every admin request that would save, publish or delete is blocked,
+and so is every request to the website's public domains.
+
+A shot list (shots/<group>.mjs) exports an array of shots:
+
+  export default [
+    { name: 'home/page', kind: 'site', path: '/' },
+    { name: 'home/admin-hero', entry: ['homepage', 'home'], fields: ['hero_title', 'hero_image'] },
+  ];
+
+  name      the file, relative to src/assets/screens, without .webp
+  kind      "admin" (the default) or "site"
+
+  Admin shots, where to go (one of):
+    path      an admin path, e.g. "/_emdash/admin/media"
+    list      a collection's list, e.g. "projects" (with locale: "en", that language)
+    entry     [collection, slug or id, locale?]: that entry's editor
+  Admin shots, what to capture (default: the window):
+    fields    [first, last]: the editor's fields from first to last (by slug)
+    field     one field (by slug)
+    row       [list field, n]: the nth row (from 0) of a list field, e.g. ['gallery', 0]
+    panel     a heading in the editor's right-hand panel, e.g. "Publish"
+    selector  any CSS or Playwright selector (e.g. "main", "text=Personal", "div:has-text('Stats')")
+  Site shots:
+    path      a page, e.g. "/en/projects"
+    selector  the part of the page to capture (default: the window)
+    signedIn  true: as a signed-in editor sees the page, with EmDash's toolbar
+  Both:
+    wait      a CSS selector to wait for first
+    actions   steps before the shot: ['click', sel], ['hover', sel], ['press', key],
+              ['scroll', sel], ['select', sel, value], ['select-label', sel, text],
+              ['wait', ms], ['top'], ['to', sel, offset?] (scroll sel near the top)
+    width, height  the window (default 1280 × 820); pad: space around a part (default 12)
+    maxh      cut a captured part to at most this height
+    grow      with selector: grow the window until the element fits; block: "start" or "center".
+              Inside the editor, use grow: true, block: 'center' to keep the sticky bar out"
+
+Screenshots are taken at twice their size on the page, and stored as WebP at most 1600 px wide.`;
+
+const SCREENS = join(ROOT, 'src', 'assets', 'screens');
+const RECORD = join(SCREENS, 'screens.json');
+const MAX_WIDTH = 1600;
+
+/** The shot lists in shots/, filtered by "group" or "group:prefix" arguments. */
+export async function loadShots(selectors = []) {
+  const dir = join(ROOT, 'shots');
+  if (!existsSync(dir)) return [];
+  const wanted = new Map();
+  for (const s of selectors) {
+    const [group, prefix = ''] = s.split(':');
+    if (!wanted.has(group)) wanted.set(group, []);
+    wanted.get(group).push(prefix);
+  }
+  const files = readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort();
+  for (const group of wanted.keys()) if (!files.includes(`${group}.mjs`)) throw new KitError(`No shot list shots/${group}.mjs`);
+  const out = [];
+  for (const file of files) {
+    const group = file.replace(/\.mjs$/, '');
+    if (wanted.size && !wanted.has(group)) continue;
+    const mod = await import(pathToFileURL(join(dir, file)).href);
+    const list = mod.default ?? mod.shots;
+    if (!Array.isArray(list)) throw new KitError(`shots/${file} must export an array of shots (export default [...])`);
+    const prefixes = wanted.get(group) ?? [''];
+    for (const shot of list) {
+      if (!shot?.name) throw new KitError(`shots/${file}: every shot needs a name`);
+      const short = shot.name.split('/').at(-1);
+      if (prefixes.some((p) => shot.name.startsWith(p) || short.startsWith(p))) out.push({ group, shot });
+    }
+  }
+  const names = new Map();
+  for (const { group, shot } of out) {
+    if (names.has(shot.name)) throw new KitError(`Two shots are named ${shot.name} (shots/${names.get(shot.name)}.mjs and shots/${group}.mjs)`);
+    names.set(shot.name, group);
+  }
+  return out;
+}
+
+/** Closes EmDash's "Welcome to EmDash" dialog if it shows (waiting up to `ms` for it). */
+async function dismissWelcome(page, ms) {
+  const dialog = page.locator('[role=dialog]:has-text("Welcome to EmDash")');
+  try {
+    if (ms) await dialog.first().waitFor({ state: 'visible', timeout: ms });
+  } catch {
+    return false;
+  }
+  if (!(await dialog.first().isVisible().catch(() => false))) return false;
+  for (const label of ['Get Started', 'Close']) {
+    const button = dialog.locator(`button:has-text("${label}")`);
+    if (await button.count()) {
+      await button.first().click();
+      break;
+    }
+  }
+  await dialog.first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => page.keyboard.press('Escape'));
+  return true;
+}
+
+async function launch(chromium) {
+  const options = { headless: true };
+  if (process.env.KIT_CHROME) return chromium.launch({ ...options, executablePath: process.env.KIT_CHROME });
+  try {
+    return await chromium.launch(options);
+  } catch (err) {
+    try {
+      return await chromium.launch({ ...options, channel: 'chrome' });
+    } catch {
+      throw new KitError(`No browser for screenshots. Install Playwright's: npx playwright install chromium\n(or point KIT_CHROME at a Chrome or Chromium executable)\n${err.message.split('\n')[0]}`);
+    }
+  }
+}
+
+export async function run(args) {
+  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { list: { type: 'boolean' } } });
+  const config = loadConfig();
+  const shots = await loadShots(positionals);
+  if (values.list) {
+    for (const { group, shot } of shots) console.log(`${group.padEnd(12)} ${shot.name}`);
+    console.log(`${shots.length} shots`);
+    return 0;
+  }
+  if (!shots.length) throw new KitError(positionals.length ? 'No shots matched.' : 'No shots yet: add a shot list in shots/<group>.mjs (npm run shots -- --help shows the format).');
+
+  const session = readSession();
+  if (!session || !(await isServing(session.url))) throw new KitError("The local copy of the website isn't running. Start it with: npm run site");
+  const { url: site, token } = session;
+  assertLocal(site);
+  const model = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'site', 'model.json'), 'utf8'));
+  const blockedHosts = new Set(publicHosts());
+  if (config.site.url) blockedHosts.add(new URL(config.site.url).hostname);
+
+  let playwright;
+  try {
+    playwright = await import('playwright');
+  } catch {
+    throw new KitError('Playwright is missing: npm install');
+  }
+  let sharp;
+  try {
+    sharp = (await import('sharp')).default;
+  } catch {
+    throw new KitError('sharp is missing: npm install');
+  }
+
+  const browser = await launch(playwright.chromium);
+  const common = { deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce', locale: config.language === 'en' ? 'en-US' : config.language, viewport: { width: 1280, height: 820 } };
+  const blocked = [];
+  const external = new Set();
+  const guard = (readOnly) => async (route) => {
+    const request = route.request();
+    const u = new URL(request.url());
+    if (blockedHosts.has(u.hostname)) {
+      blocked.push(`${request.method()} ${u.hostname}${u.pathname}`);
+      return route.abort();
+    }
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) && /^https?:$/.test(u.protocol)) external.add(u.hostname);
+    const write = !['GET', 'HEAD', 'OPTIONS'].includes(request.method());
+    if (readOnly && write && u.pathname.startsWith('/_emdash/api/') && !u.pathname.endsWith('/lock')) {
+      console.log(`     blocked ${request.method()} ${u.pathname}`);
+      return route.abort();
+    }
+    return route.continue();
+  };
+
+  // the admin, signed in with the development sign-in, read-only
+  const admin = await browser.newContext(common);
+  await admin.addInitScript(HIDE_DEV_TOOLBAR);
+  const signIn = await admin.newPage();
+  await signIn.goto(`${site}/_emdash/api/setup/dev-bypass?redirect=/_emdash/admin`, { timeout: 120_000 });
+  await signIn.waitForURL(/\/_emdash\/admin/, { timeout: 120_000 });
+  await signIn.waitForFunction(adminReady, null, { timeout: 90_000 });
+  // a new user first sees a welcome dialog; dismiss it before the read-only guard is on, so
+  // EmDash can remember that it was seen
+  // the dialog can take a while to appear on a fresh database: look for it on a few loads
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!(await dismissWelcome(signIn, attempt === 0 ? 15_000 : 6000))) break;
+    await signIn.reload();
+    await signIn.waitForFunction(adminReady, null, { timeout: 90_000 });
+  }
+  await signIn.close();
+  await admin.route('**/*', guard(true));
+  // the website, as a visitor sees it
+  const visitor = await browser.newContext(common);
+  await visitor.addInitScript(HIDE_DEV_TOOLBAR);
+  await visitor.route('**/*', guard(false));
+
+  const ids = new Map();
+  async function entryId(collection, slugOrId, locale) {
+    const key = `${collection}\u0000${locale ?? ''}`;
+    if (!ids.has(key)) {
+      const found = new Map();
+      let cursor;
+      do {
+        const query = new URLSearchParams({ limit: '100', ...(locale ? { locale } : {}), ...(cursor ? { cursor } : {}) });
+        const page = await getJson(`${site}/_emdash/api/content/${collection}?${query}`, { token });
+        for (const item of page.items ?? []) {
+          found.set(item.id, item.id);
+          if (item.slug) found.set(item.slug, item.id);
+        }
+        cursor = page.nextCursor;
+      } while (cursor);
+      ids.set(key, found);
+    }
+    const id = ids.get(key).get(slugOrId);
+    if (!id) throw new KitError(`no ${collection} entry "${slugOrId}"${locale ? ` in ${locale}` : ''}`);
+    return id;
+  }
+
+  async function act(page, actions = []) {
+    for (const [op, a, b] of actions) {
+      if (op === 'click') await page.locator(a).first().click();
+      else if (op === 'hover') await page.locator(a).first().hover();
+      else if (op === 'press') await page.keyboard.press(a);
+      else if (op === 'scroll') await page.locator(a).first().scrollIntoViewIfNeeded();
+      else if (op === 'select') await page.locator(a).first().selectOption(b);
+      else if (op === 'select-label') await page.locator(a).first().selectOption({ label: b });
+      else if (op === 'top') await page.evaluate(() => scrollTo(0, 0));
+      else if (op === 'to') await page.evaluate(([s, o]) => { const e = document.querySelector(s); scrollTo(0, e.getBoundingClientRect().top + scrollY - o); }, [a, b ?? 80]);
+      else if (op === 'wait') await page.waitForTimeout(a);
+      else throw new KitError(`unknown action ${op}`);
+      await page.waitForTimeout(250);
+    }
+  }
+
+  async function clip(page, rectFn, arg, { pad, width, maxh }) {
+    let r;
+    let height;
+    for (height of [820, 1600, 2600, 4000]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(350);
+      // a selector is measured through Playwright's locator, so its selector syntax (text=…,
+      // :has-text()) works here as it does everywhere else; the other parts are found in the page
+      r = rectFn === selectorRect
+        ? await page.locator(arg[0]).first().evaluate((el, block) => {
+            el.scrollIntoView({ block });
+            const b = el.getBoundingClientRect();
+            return { x: b.left, y: b.top, r: b.right, b: b.bottom };
+          }, arg[1]).catch(() => ({ error: `nothing matches ${arg[0]}` }))
+        : await page.evaluate(rectFn, arg);
+      if (r.error) throw new KitError(r.error);
+      if (r.b + pad <= height - 4 || height === 4000) break;
+    }
+    const x = Math.max(r.x - pad, 0);
+    const y = Math.max(r.y - pad, 0);
+    const h = r.b - r.y + 2 * pad;
+    return page.screenshot({ clip: { x, y, width: Math.min(r.r + pad, width) - x, height: maxh ? Math.min(h, maxh) : h } });
+  }
+
+  async function take(shot) {
+    const width = shot.width ?? 1280;
+    const height = shot.height ?? 820;
+    const pad = shot.pad ?? 12;
+    if ((shot.kind ?? 'admin') === 'site') {
+      // signedIn: the website as a signed-in editor sees it, with EmDash's toolbar (read-only)
+      const page = await (shot.signedIn ? admin : visitor).newPage();
+      await page.setViewportSize({ width, height });
+      await page.goto(site + (shot.path ?? '/'), { waitUntil: 'networkidle', timeout: 120_000 });
+      await page.evaluate(loadWholePage);
+      await page.waitForTimeout(800);
+      if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });
+      await act(page, shot.actions);
+      let image;
+      if (shot.selector && shot.grow) image = await clip(page, selectorRect, [shot.selector, shot.block ?? 'start'], { pad, width, maxh: shot.maxh });
+      else if (shot.selector) {
+        const el = page.locator(shot.selector).first();
+        await el.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(500);
+        image = await el.screenshot();
+      } else image = await page.screenshot();
+      await page.close();
+      return image;
+    }
+
+    const page = await admin.newPage();
+    await page.setViewportSize({ width, height });
+    let target;
+    if (shot.entry) {
+      const [collection, slugOrId, locale] = shot.entry;
+      if (!model.collections[collection]) throw new KitError(`no collection "${collection}" in model.json`);
+      target = `${site}/_emdash/admin/content/${collection}/${await entryId(collection, slugOrId, locale)}`;
+    } else if (shot.list) target = `${site}/_emdash/admin/content/${shot.list}`;
+    else target = site + (shot.path ?? '/_emdash/admin');
+    await page.goto(target, { timeout: 120_000 });
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(adminReady, null, { timeout: 90_000 });
+    if (shot.entry) await page.waitForSelector('fieldset label, fieldset legend', { timeout: 60_000 });
+    if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });
+    // the "a newer EmDash is available" notice is for the developer, not the guide's readers
+    const notice = page.locator("button:has-text('Dismiss')");
+    if (await notice.count()) await notice.first().click();
+    await dismissWelcome(page, 0);
+    if (await page.locator('[role=dialog]:has-text("Welcome to EmDash")').first().isVisible().catch(() => false)) {
+      throw new KitError('EmDash\'s welcome dialog covers the admin. Run npm run shots again: it dismisses the dialog when it signs in.');
+    }
+    await page.waitForTimeout(900);
+    if (shot.list && shot.locale) {
+      await page.locator('main select, select').first().selectOption(shot.locale);
+      await page.waitForTimeout(1500);
+    }
+    await act(page, shot.actions);
+    await page.evaluate(visibleImages);
+
+    let image;
+    if (shot.row) {
+      if (!shot.entry) throw new KitError('row needs an entry');
+      const [listSlug, index = 0] = shot.row;
+      const list = model.collections[shot.entry[0]].fields.find((f) => f.slug === listSlug);
+      if (!list?.fields?.length) throw new KitError(`"${listSlug}" is not a list field of ${shot.entry[0]}`);
+      const fields = model.collections[shot.entry[0]].fields;
+      image = await clip(page, rowRect, { label: list.label, rowLabel: list.fields[0].label, index, fieldIndex: fields.indexOf(list), count: fields.length }, { pad, width, maxh: shot.maxh });
+    } else if (shot.fields || shot.field) {
+      if (!shot.entry) throw new KitError('fields and field need an entry');
+      const fields = model.collections[shot.entry[0]].fields;
+      const [first, last] = shot.fields ?? [shot.field, shot.field];
+      const a = fields.findIndex((f) => f.slug === first);
+      const b = fields.findIndex((f) => f.slug === last);
+      if (a < 0 || b < 0) throw new KitError(`no field "${a < 0 ? first : last}" in ${shot.entry[0]}`);
+      const indices = Array.from({ length: b - a + 1 }, (_, i) => a + i);
+      image = await clip(page, fieldRect, { indices, labels: indices.map((i) => fields[i].label), count: fields.length }, { pad, width, maxh: shot.maxh });
+    } else if (shot.panel) image = await clip(page, panelRect, shot.panel, { pad, width, maxh: shot.maxh });
+    else if (shot.selector && shot.grow) image = await clip(page, selectorRect, [shot.selector, shot.block ?? 'start'], { pad, width, maxh: shot.maxh });
+    else if (shot.selector) image = await page.locator(shot.selector).first().screenshot();
+    else image = await page.screenshot();
+    await page.close();
+    return image;
+  }
+
+  const record = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : {};
+  let failed = 0;
+  for (const { group, shot } of shots) {
+    try {
+      const png = await take(shot);
+      const file = join(SCREENS, `${shot.name}.webp`);
+      mkdirSync(dirname(file), { recursive: true });
+      const meta = await sharp(png).metadata();
+      let image = sharp(png);
+      if (meta.width > MAX_WIDTH) image = image.resize({ width: MAX_WIDTH });
+      await image.webp({ quality: 90 }).toFile(file);
+      record[shot.name] = { emdash: session.emdash, siteCommit: session.commit };
+      console.log(`ok   ${group}: ${shot.name}`);
+    } catch (err) {
+      failed++;
+      console.log(`FAIL ${group}: ${shot.name}: ${err.message.split('\n')[0]}`);
+    }
+  }
+  await browser.close();
+  mkdirSync(SCREENS, { recursive: true });
+  const sorted = Object.fromEntries(Object.keys(record).sort().map((k) => [k, record[k]]));
+  writeFileSync(RECORD, `${JSON.stringify(sorted, null, 2)}\n`);
+
+  if (blocked.length) console.log(`\nBlocked ${blocked.length} requests to the website's public domains (${[...blockedHosts].join(', ')}).`);
+  if (external.size) console.log(`Pages also loaded files from: ${[...external].sort().join(', ')}`);
+  console.log(`\n${shots.length - failed} of ${shots.length} shots taken into ${relative(ROOT, SCREENS)}/. Look at each one before using it.`);
+  return failed ? 1 : 0;
+}

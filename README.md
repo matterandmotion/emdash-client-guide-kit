@@ -9,7 +9,62 @@ It's made for EmDash developers and their coding agents, whatever the tool or mo
 is the entry point. Each guide documents the EmDash version its site runs, and never asks the
 site to upgrade.
 
-**Status:** in development. Not ready to use yet.
+**Status:** an early version (0.x). See [CHANGELOG.md](CHANGELOG.md) for what each version
+does.
+
+- **Checked against EmDash 1.3 and 1.6,** on sites using SQLite and Cloudflare D1/R2 in dev.
+  Newer versions usually work; the guide always describes what the site's own admin shows.
+- **Tested on Linux with Node 24.** macOS and Windows aren't tested yet.
+- **Not in this version yet:**
+  - commands to deploy a guide behind Cloudflare Access (deploying is up to you; see
+    [kit/playbook/08-publishing.md](kit/playbook/08-publishing.md))
+  - a command to update a guide's `kit/` folder to a newer kit
+
+## Using it
+
+Needs Node 22.12 or newer, git and tar, and the website's git repo on the same machine.
+
+1. Create the guide from this template, as a private repo next to the website's:
+
+   ```bash
+   gh repo create acme-guide --private --template matterandmotion/emdash-client-guide-kit --clone
+   ```
+
+2. Open it with your coding agent and ask it to write the guide for the website. It starts at
+   [AGENTS.md](AGENTS.md) and follows [kit/playbook/](kit/playbook/). Along the way it will ask
+   you:
+   - where the website repo is
+   - which of your local databases holds the site's real content
+   - what the client calls things
+   - who to name for changes in the code
+3. Review what it wrote, then publish the guide behind access control
+   ([kit/playbook/08-publishing.md](kit/playbook/08-publishing.md)).
+
+When the website changes, ask the agent to refresh the guide
+([kit/playbook/07-refresh.md](kit/playbook/07-refresh.md)).
+
+## What the kit does
+
+- **A local copy of the website** (`npm run site`): built from the website repo at one commit,
+  with a fresh database and, optionally, sample content from a copy of the developer's local
+  database (`npm run sample:export`). It runs on localhost without Cloudflare credentials and
+  never touches the website repo, the developer's database or the live site.
+- **The admin, read from the copy:**
+  - `npm run discover`: every collection and field with the admin's own labels, the EmDash
+    version, languages, plugins, hidden areas
+  - `npm run kit -- admin-map`: every screen's buttons and headings
+- **What the guide must cover** (`npm run coverage`): the kit's EmDash checklist, verified
+  against running admins and filtered to what applies to the site and its version, plus the
+  site's own collections and plugin pages.
+- **Field tables and screenshots that can be regenerated:**
+  - `<Fields>` tables built from the model
+  - read-only screenshots from shot lists (`npm run shots`), shown with `<Screen>`
+- **A gate** (`npm run check`): the guide doesn't pass while anything is uncovered, a field or
+  screenshot is missing, a link is broken, or something private shows.
+
+How an agent uses all this is in [AGENTS.md](AGENTS.md) and [kit/playbook/](kit/playbook/).
+`kit/` belongs to the kit; everything else belongs to a guide made from it
+([kit/README.md](kit/README.md)). Changing the kit itself: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

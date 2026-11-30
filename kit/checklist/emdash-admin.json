@@ -1,0 +1,629 @@
+{
+  "$schema": "../schema/checklist.schema.json",
+  "about": "Every part of the EmDash admin a website guide may need to cover. `npm run coverage` adds the items that apply to a site to its coverage.json; `npm run check` makes sure each is documented or marked not applicable. `changes` say what differs between EmDash versions: describe the site's own version, as its local copy shows it.",
+  "verifiedAgainst": [
+    "1.3.0",
+    "1.6.0"
+  ],
+  "verifiedBy": "Every screen of a running 1.3.0 and 1.6.0 admin, read-only, and the release notes of emdash and @emdash-cms/admin 1.3.1 to 1.6.0 (2026-11-30).",
+  "items": [
+    {
+      "id": "sign-in",
+      "title": "Signing in",
+      "area": "Getting started",
+      "appliesIf": {
+        "authMode": "passkey"
+      },
+      "docs": "https://docs.emdashcms.com/guides/authentication/",
+      "cover": [
+        "Accepting an invitation and making a passkey",
+        "Signing in with a passkey, and by email link when the site can send email",
+        "Settings › Security: adding a passkey for another device, renaming and removing one",
+        "What to do when a passkey is lost, and that a passkey belongs to one site address"
+      ]
+    },
+    {
+      "id": "sign-in-provider",
+      "title": "Signing in through the site's own sign-in provider",
+      "area": "Getting started",
+      "appliesIf": {
+        "notAuthMode": "passkey"
+      },
+      "docs": "https://docs.emdashcms.com/guides/authentication/",
+      "cover": [
+        "Where to sign in and with which account",
+        "Who to ask for access"
+      ]
+    },
+    {
+      "id": "admin-tour",
+      "title": "Finding your way around the admin",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/concepts/admin-panel/",
+      "cover": [
+        "The sidebar as this site has it: its collections, taxonomies, plugin pages, and the areas it hides",
+        "The dashboard's cards (drafts, media, users, content, recent activity)",
+        "View Site, and the Staging badge when the site has one",
+        "Where you are: the breadcrumb (1.6 and later) or the back buttons (before)"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "A breadcrumb in the header (Settings › General, Media › a folder) replaces the back buttons on sub-pages, including the Media Library's Back button."
+        },
+        {
+          "version": "1.4.0",
+          "note": "The site's config can hide admin areas (admin.hiddenNavItems): they leave the sidebar but stay reachable by address. Discovery lists them as hiddenAdminAreas."
+        }
+      ]
+    },
+    {
+      "id": "sidebars",
+      "title": "Hiding what you don't use",
+      "area": "Getting started",
+      "since": "1.5.0",
+      "cover": [
+        "Settings › Sidebars: the Navigation and Editor sidebar tabs, hiding and ordering entries, Reset",
+        "That it changes only your own admin, not other people's"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "New: Settings › Sidebars, opened from the user menu or the pencil at the bottom of the navigation. Replaces the drag handles on the editor's sidebar sections (a Customize sidebar link instead)."
+        }
+      ]
+    },
+    {
+      "id": "field-kinds",
+      "title": "The kinds of field this site uses",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/reference/field-types/",
+      "cover": [
+        "Each kind of field the site's model uses, in the words the field tables use (kit/lib/field-kinds.mjs)",
+        "How the website shows what is typed in each: formatting, line breaks, what an empty field does"
+      ]
+    },
+    {
+      "id": "content-lists",
+      "title": "Lists of entries",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "The All and Trash tabs, searching, and the filters (status, bylines, Created, Date range, and the language picker on a multilingual site)",
+        "Add New, and each row's actions",
+        "Selecting several entries for a bulk action"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Bulk Publish and Set to draft ask for confirmation."
+        },
+        {
+          "version": "1.4.0",
+          "note": "Each row's buttons became one … menu: Edit, Move to trash, View published, Duplicate (on the Trash tab: Restore, Delete permanently)."
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "title": "The entry editor",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "The fields on the left, the panels on the right as this site has them (Publish, URL & language, Ownership, Bylines, Translations, Taxonomies, SEO, Revisions)",
+        "The bar at the top: Save, Publish, Preview draft and Live View",
+        "Making room to write: Hide settings (1.6 and later)"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Hide settings / Show settings at the end of the editor bar (on narrow screens it replaces the Settings button). Distraction-free mode and its shortcut are gone."
+        },
+        {
+          "version": "1.5.0",
+          "note": "Save errors show in a banner that can be dismissed."
+        }
+      ]
+    },
+    {
+      "id": "rich-text",
+      "title": "Writing in a rich text field",
+      "area": "Getting started",
+      "appliesIf": {
+        "fieldKind": "portableText"
+      },
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "Headings, lists, links and quotes, and what the site does with each",
+        "The slash menu (/) and what it offers on this site",
+        "Images and videos in text, alt text and captions"
+      ],
+      "changes": [
+        {
+          "version": "1.4.0",
+          "note": "The empty caption line under images and videos is hidden; Add caption adds one (in the image toolbar, among a video's corner buttons)."
+        }
+      ]
+    },
+    {
+      "id": "blocks",
+      "title": "Building a page from blocks",
+      "area": "Getting started",
+      "appliesIf": {
+        "fieldKind": "blocks"
+      },
+      "cover": [
+        "Adding, moving, duplicating and deleting blocks",
+        "Which blocks this site offers where (the field tables list them)"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Blocks were redesigned: they start closed (Collapse all / Expand all); each has a ⋯ menu (Add block above, Add block below, Duplicate, Move up, Move down, Move to top, Move to bottom, Delete), a + and a drag handle on hover, an Undo toast after deleting, and a 'N to fix' button. A block's version shows in its menu, not as a badge."
+        }
+      ]
+    },
+    {
+      "id": "lists-of-rows",
+      "title": "Lists of rows",
+      "area": "Getting started",
+      "appliesIf": {
+        "fieldKind": "repeater"
+      },
+      "cover": [
+        "Add Item, reordering rows by their handle, removing a row",
+        "Limits on how many rows a list takes (the field tables say)"
+      ]
+    },
+    {
+      "id": "drafts",
+      "title": "Saving and drafts",
+      "area": "Getting started",
+      "appliesIf": {
+        "collectionSupports": "drafts"
+      },
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "Changes save themselves as a draft, two seconds after you stop typing",
+        "The first save of a new entry",
+        "What visitors see until a draft is published, and Discard changes",
+        "Seeing a draft before publishing: Preview draft, or the website toolbar's Edit mode where there's no preview (see site-toolbar)"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "The first save of a new entry in a collection with drafts is labelled Save draft."
+        },
+        {
+          "version": "1.4.0",
+          "note": "When changes weren't sent before leaving the editor, the next page says Autosave failed."
+        },
+        {
+          "version": "1.3.1",
+          "note": "Leaving a new entry that was never saved asks first."
+        }
+      ]
+    },
+    {
+      "id": "publishing",
+      "title": "Publishing",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "Publish now and Publish changes, and the confirmation",
+        "Preview draft (only on collections that support preview) and Live View",
+        "When visitors see a change (and any cache on this site)"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Publish and Unpublish have globe icons (before: an upload arrow and a crossed-out eye), and Unpublish asks for confirmation."
+        }
+      ]
+    },
+    {
+      "id": "site-toolbar",
+      "title": "The toolbar on the website",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/guides/preview/",
+      "cover": [
+        "The bar signed-in people see at the bottom of the website, and closing it",
+        "Edit mode: saved drafts on the real pages, and going from a page to its entry in the admin",
+        "When to use it: checking a draft where a collection has no Preview draft"
+      ]
+    },
+    {
+      "id": "scheduling",
+      "title": "Publishing later",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "Schedule, Change schedule, Remove schedule",
+        "The Calendar (Month and Agenda), and what's scheduled",
+        "Collections where this site turns scheduling off"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Scheduled entries go live on the minute."
+        },
+        {
+          "version": "1.5.0",
+          "note": "The Calendar's month view fills the screen and folds extra entries into '+N more'; collections can turn scheduling off (no-scheduling)."
+        },
+        {
+          "version": "1.4.0",
+          "note": "The Schedule dialog starts on the next whole hour and explains an invalid date."
+        }
+      ]
+    },
+    {
+      "id": "unpublish-trash",
+      "title": "Taking content off the site",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/reference/content-lifecycle/",
+      "cover": [
+        "Unpublishing",
+        "Moving to the trash, Restore, and Delete permanently (administrators)",
+        "Entries this site needs and that must never be unpublished or deleted"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Unpublish asks for confirmation."
+        }
+      ]
+    },
+    {
+      "id": "revisions",
+      "title": "Going back to an earlier version",
+      "area": "Getting started",
+      "appliesIf": {
+        "collectionSupports": "revisions"
+      },
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "The Revisions panel",
+        "Show changes, Restore (it makes a new draft), Show older versions"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Autosave no longer replaces versions saved with Save, and each version names everyone who edited it."
+        }
+      ]
+    },
+    {
+      "id": "edit-locks",
+      "title": "Two people on the same entry",
+      "area": "Getting started",
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/",
+      "cover": [
+        "Without co-editing: the edit lock, Open read-only and Take over",
+        "With co-editing (when the site turns it on): editing together, the Saved and Offline status"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Co-editing arrived (site config coEditing, off by default; discovery's profile says coEditing)."
+        }
+      ]
+    },
+    {
+      "id": "translations",
+      "title": "Languages and translating",
+      "area": "Languages",
+      "appliesIf": {
+        "multilingual": true
+      },
+      "docs": "https://docs.emdashcms.com/guides/internationalization/",
+      "cover": [
+        "What each language has of its own and what they share (the field tables' Language column)",
+        "The Translations panel and translating an entry",
+        "What visitors see when a translation is missing",
+        "Publishing each language",
+        "The language picker on lists"
+      ]
+    },
+    {
+      "id": "media-library",
+      "title": "The media library",
+      "area": "Media",
+      "docs": "https://docs.emdashcms.com/guides/media-library/",
+      "cover": [
+        "Upload Files, folders (Add new folder), Grid view and List view, searching and the type filter",
+        "A file's details: Details, Edit image (focal point, crop) and Used in",
+        "Replace image, and Delete (there's no trash for files)"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Search also matches media IDs and pasted file URLs. The breadcrumb replaces the Back button and folder trail."
+        },
+        {
+          "version": "1.5.0",
+          "note": "BMP uploads; uploading into empty folders; the reason an upload failed. In List view the file name is a button."
+        }
+      ]
+    },
+    {
+      "id": "preparing-media",
+      "title": "Preparing images and videos",
+      "area": "Media",
+      "cover": [
+        "Good sizes and formats for this site's layouts",
+        "This site's upload limit"
+      ]
+    },
+    {
+      "id": "taxonomies",
+      "title": "Categories and tags",
+      "area": "Content",
+      "appliesIf": {
+        "has": "taxonomies"
+      },
+      "docs": "https://docs.emdashcms.com/guides/taxonomies/",
+      "cover": [
+        "Adding, renaming, ordering and translating terms",
+        "Giving an entry its terms (the Taxonomies panel)"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Click a term to edit it; Edit, Move up, Move down, Translate and Delete are in its … menu."
+        }
+      ]
+    },
+    {
+      "id": "menus",
+      "title": "Menus",
+      "area": "Site-wide",
+      "appliesIf": {
+        "adminArea": "menus"
+      },
+      "docs": "https://docs.emdashcms.com/guides/menus/",
+      "cover": [
+        "Create Menu, adding content and custom links, ordering and nesting items"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Deleting an item also deletes the items under it; items left behind by earlier deletes reappear at the top level after upgrading."
+        },
+        {
+          "version": "1.4.0",
+          "note": "Deleting a menu item asks for confirmation."
+        }
+      ]
+    },
+    {
+      "id": "widgets",
+      "title": "Widget areas",
+      "area": "Site-wide",
+      "appliesIf": {
+        "adminArea": "widgets"
+      },
+      "docs": "https://docs.emdashcms.com/guides/widgets/",
+      "cover": [
+        "What each widget area shows and where",
+        "Adding, ordering and removing widgets"
+      ],
+      "changes": [
+        {
+          "version": "1.4.0",
+          "note": "Deleting a widget asks for confirmation."
+        }
+      ]
+    },
+    {
+      "id": "sections",
+      "title": "Reusable sections",
+      "area": "Content",
+      "appliesIf": {
+        "adminArea": "sections"
+      },
+      "docs": "https://docs.emdashcms.com/guides/sections/",
+      "cover": [
+        "New section, and inserting one with /section"
+      ]
+    },
+    {
+      "id": "bylines",
+      "title": "Authors and bylines",
+      "area": "Content",
+      "appliesIf": {
+        "adminArea": "bylines"
+      },
+      "cover": [
+        "New byline, editing one",
+        "Crediting an entry (the Bylines panel) and its owner (the Ownership panel)"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "A byline's Edit is in its … menu, next to Delete byline."
+        }
+      ]
+    },
+    {
+      "id": "comments",
+      "title": "Comments from visitors",
+      "area": "Content",
+      "appliesIf": {
+        "adminArea": "comments"
+      },
+      "docs": "https://docs.emdashcms.com/concepts/admin-panel/",
+      "cover": [
+        "The Pending, Approved, Spam and Trash tabs",
+        "Approving, marking as spam and removing comments",
+        "Where comments are open on this site"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Author and Comment are one column; Approve stays on the row; Mark as spam, Trash and Delete permanently are in the … menu."
+        }
+      ]
+    },
+    {
+      "id": "seo-panel",
+      "title": "Search engine details of an entry",
+      "area": "Site-wide",
+      "appliesIf": {
+        "collectionSupports": "seo"
+      },
+      "docs": "https://docs.emdashcms.com/guides/seo/",
+      "cover": [
+        "The SEO panel: OG Image, SEO Title, Meta Description, Canonical URL, Hide from search engines",
+        "What the site uses when they're empty"
+      ],
+      "changes": [
+        {
+          "version": "1.4.0",
+          "note": "The OG Image preview warns about images saved as bare media IDs and offers Save image URL."
+        }
+      ]
+    },
+    {
+      "id": "redirects",
+      "title": "Redirects and addresses that aren't found",
+      "area": "Site-wide",
+      "docs": "https://docs.emdashcms.com/guides/seo/",
+      "cover": [
+        "The automatic redirect when a published entry's address changes",
+        "New Redirect, editing and deleting one",
+        "The 404 Errors tab"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "The destination and group show under the source; clicking the source opens it; Edit and Delete are in the … menu; groups can be filtered."
+        }
+      ]
+    },
+    {
+      "id": "site-settings",
+      "title": "Site settings",
+      "area": "Site-wide",
+      "docs": "https://docs.emdashcms.com/guides/site-settings/",
+      "cover": [
+        "Which settings this site uses and which it ignores (some sites keep these in their own entries instead)",
+        "Settings › General: Site Status (Go live / Switch back to staging) when the site has it, Site Identity (title, tagline, logo, favicon), the site address (Change domain), Reading",
+        "Settings › Social Links and Settings › SEO (separator, default image, Search Engine Verification, robots.txt)",
+        "Settings › Email: who sets it up, Send Test"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "Site Status and the Staging badge exist on sites set up with 1.5 or later. Settings › Email has a provider dropdown (including SMTP) and Send Test. Editors can no longer open General, Social Links or SEO (Access denied)."
+        },
+        {
+          "version": "1.4.0",
+          "note": "SEO settings: 'Google Verification / Bing Verification' became 'Search Engine Verification'."
+        }
+      ]
+    },
+    {
+      "id": "users-roles",
+      "title": "People and their roles",
+      "area": "People",
+      "docs": "https://docs.emdashcms.com/guides/authentication/",
+      "cover": [
+        "Users: Invite User, the roles filter, opening someone's account, disabling it",
+        "What each role may do on this site (Subscriber, Contributor, Author, Editor, Administrator), and which this site uses",
+        "Who should be an Administrator"
+      ],
+      "changes": [
+        {
+          "version": "1.5.0",
+          "note": "A user opens by clicking their name. Editors lose General, Social Links and SEO settings."
+        },
+        {
+          "version": "1.3.1",
+          "note": "Contributors and Authors no longer see Duplicate, Publish, Unpublish or Schedule on entries they can't act on; those open read-only with a note."
+        }
+      ]
+    },
+    {
+      "id": "self-signup",
+      "title": "Letting colleagues sign up themselves",
+      "area": "People",
+      "appliesIf": {
+        "authMode": "passkey"
+      },
+      "cover": [
+        "Settings › Self-Signup Domains: Add Domain, the role new people get",
+        "Or why this site doesn't use it"
+      ]
+    },
+    {
+      "id": "admin-language",
+      "title": "The admin's own language",
+      "area": "People",
+      "appliesIf": {
+        "adminLanguageChoice": true
+      },
+      "cover": [
+        "Switching the admin's language (the picker on the Settings page), and that it changes only your own admin, not the website"
+      ],
+      "changes": [
+        {
+          "version": "1.6.0",
+          "note": "Italian, Lithuanian and Vietnamese can be chosen (1.5: German, Japanese and Ukrainian completed; 1.3.1: Russian)."
+        }
+      ]
+    },
+    {
+      "id": "backups",
+      "title": "Backups",
+      "area": "Site-wide",
+      "cover": [
+        "Settings › Backups: Back up now and Download Backup, automatic backups when storage is set up",
+        "Who looks after backups for this site, and restoring"
+      ]
+    },
+    {
+      "id": "plugins",
+      "title": "Plugins on this site",
+      "area": "Site-wide",
+      "appliesIf": {
+        "has": "plugins"
+      },
+      "docs": "https://docs.emdashcms.com/plugins/installing/",
+      "cover": [
+        "The Plugins page: what each plugin adds to the admin and the website",
+        "Who installs and updates them"
+      ]
+    },
+    {
+      "id": "developer-areas",
+      "title": "Areas for the site's developers",
+      "area": "Help",
+      "cover": [
+        "What Content Types, Byline Schema, Import, Settings › API Tokens, Transfer and Media usage tracking are for",
+        "That changing them can break the site: leave them to the developers, or hide them (Settings › Sidebars, 1.5 and later)"
+      ]
+    },
+    {
+      "id": "whats-fixed",
+      "title": "What's fixed in the design",
+      "area": "Help",
+      "cover": [
+        "What visitors see that the admin can't change (words, menus, layout, behaviour built into the site)",
+        "Who to ask for a change in the site's code"
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "title": "When something doesn't look right",
+      "area": "Help",
+      "cover": [
+        "A change that doesn't show",
+        "A picture that looks wrong",
+        "Page not found after changing an address",
+        "What the status labels mean",
+        "Who to ask, and what to tell them"
+      ]
+    }
+  ]
+}

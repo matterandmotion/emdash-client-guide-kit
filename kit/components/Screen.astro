@@ -1,0 +1,55 @@
+---
+/**
+ * A screenshot from src/assets/screens, by its name in the shot lists (shots/*.mjs):
+ *
+ *   <Screen name="home/page" alt="The top of the home page" />
+ *   <Screen name="start/sidebar" alt="The sidebar" width={240} />    shown at most 240 px wide
+ *
+ * When the screenshot hasn't been taken yet, a box names it instead, so the guide still builds;
+ * `npm run build` lists the missing ones. Take them with `npm run shots`.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  name: string;
+  alt: string;
+  /** largest width on the page, in CSS pixels */
+  width?: number;
+}
+
+const { name, alt, width } = Astro.props;
+if (!alt?.trim()) throw new Error(`<Screen name="${name}">: every screenshot needs alt text`);
+const screens = import.meta.glob<{ default: ImageMetadata }>('/src/assets/screens/**/*.webp', { eager: true });
+const file = screens[`/src/assets/screens/${name}.webp`]?.default;
+if (!file) console.warn(`[guide] screenshot still to take: ${name}`);
+// screenshots are taken at twice the size they're meant to be seen at
+const shown = Math.min(width ?? 800, file ? Math.round(file.width / 2) : 800);
+---
+
+{
+  file ? (
+    <Image src={file} alt={alt} width={file.width} height={file.height} class="kit-screen" style={`max-width: min(100%, ${shown}px)`} data-screen={name} />
+  ) : (
+    <div class="kit-screen-missing" role="img" aria-label={alt} data-screen={name}>
+      <strong>Screenshot to come</strong>
+      <span>{alt}</span>
+    </div>
+  )
+}
+
+<style>
+  .kit-screen {
+    display: block;
+    height: auto;
+  }
+  .kit-screen-missing {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1.5rem;
+    border: 1px dashed var(--sl-color-gray-4);
+    border-radius: 8px;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>

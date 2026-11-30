@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/matterandmotion/emdash-client-guide-kit/kit/schema/coverage.schema.json",
+  "title": "What this guide covers",
+  "description": "coverage.json: for every part of the admin and of the website the guide must account for, where it's documented or why it isn't. `npm run coverage` adds what's missing; `npm run check` checks it.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "items": {
+      "type": "object",
+      "description": "By item id: checklist items (kit/checklist) and the site's own parts (collection:…, block:…, plugin-page:…, taxonomy:…, menu:…, widget-area:…).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "enum": ["documented", "not-applicable", "deferred", "todo"],
+            "description": "documented: the guide covers it (give where). not-applicable: it doesn't apply to this site (give a reason). deferred: left for later, on purpose (give a reason; check warns). todo: not done yet (check fails)."
+          },
+          "title": { "type": "string", "description": "What the item is, for people reading this file." },
+          "where": {
+            "description": "The guide page(s) that cover it, e.g. \"/start/saving-and-publishing/#publish\".",
+            "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+          },
+          "reason": { "type": "string", "description": "Why it doesn't apply, or why it's deferred." }
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "description": "Fields deliberately left out of the field tables, by \"collection.field\" (or \"block:slug.field\"), with the reason. For example internal titles the website never shows.",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

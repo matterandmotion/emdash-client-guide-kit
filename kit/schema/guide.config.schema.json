@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/matterandmotion/emdash-client-guide-kit/kit/schema/guide.config.schema.json",
+  "title": "Website guide settings",
+  "description": "guide.config.json: what this guide documents and where the website lives. Read by the kit's commands and by astro.config.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "site"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The guide's title, shown in the header and the browser tab. For example \"Acme: Website Guide\"."
+    },
+    "description": {
+      "type": "string",
+      "description": "One sentence about the guide, for the pages' meta description."
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "The language the guide is written in. English is the default and the one the kit is tested with; any other is at your own risk."
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The website's git repository, relative to this file (or absolute). The kit only reads it."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "The live website's public address, e.g. https://www.example.com. The guide names it (the admin is at <url>/_emdash/admin), and screenshots never load anything from it."
+        },
+        "ref": {
+          "type": "string",
+          "default": "HEAD",
+          "description": "The commit, branch or tag of the website to document. HEAD is whatever the website repo has checked out."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535,
+          "default": 4340,
+          "description": "The port of the local copy of the website (kit site)."
+        }
+      }
+    },
+    "contact": {
+      "type": "string",
+      "description": "Who the client asks for anything that needs a change in the website's code: an email address or a short phrase. The guide names it wherever something is fixed in the design."
+    },
+    "documented": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the guide currently describes. Updated when a refresh of the guide is finished, never by hand in between.",
+      "properties": {
+        "emdash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The EmDash version the guide describes, for example \"1.6.0\"."
+        },
+        "siteCommit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The full commit hash of the website the guide describes."
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What npm run check lets the guide publish.",
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Email addresses the guide may show, for example the client's public contact address. The contact setting and example.com addresses are always allowed."
+        }
+      }
+    }
+  }
+}
