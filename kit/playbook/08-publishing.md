@@ -20,6 +20,15 @@ guide, previews included, asks for an invited email address. A later version of 
 set this up and deploy with its own commands; this version doesn't have them yet, so follow the
 developer's own setup.
 
+Two things to know before setting it up:
+- **Zero Trust's Free plan (up to 50 users) still asks for a valid payment method** when you
+  turn Zero Trust on. Nothing is charged on the Free plan, but the setup doesn't finish without
+  one.
+- **A new Zero Trust team only lets members of the Cloudflare account sign in.** For the
+  client's team to get in with an email code, turn on **One-time PIN** under the Zero Trust
+  dashboard's identity providers (Integrations › Identity providers, or Settings ›
+  Authentication on older dashboards).
+
 ## Before any publish
 
 - `npm run check` passes.

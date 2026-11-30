@@ -38,6 +38,10 @@ client's EmDash site, following `AGENTS.md` and `kit/playbook/`.
 - `npm run check`: fails on anything uncovered, a field missing from the tables, a screenshot
   still to take, a broken link, or something private on a page.
 
+**Publishing** is up to the developer. `kit/playbook/08-publishing.md` recommends Cloudflare
+Workers with Cloudflare Access in front, and notes that Zero Trust's Free plan still asks for a
+payment method.
+
 **Not yet**
 - commands to deploy a guide behind Cloudflare Access
 - a command to update a guide's `kit/` folder
