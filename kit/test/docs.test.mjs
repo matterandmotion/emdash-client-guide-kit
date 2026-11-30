@@ -56,3 +56,9 @@ test('every command the documents mention exists', async () => {
   }
   assert.deepEqual(problems, []);
 });
+
+test('the kit version and the newest changelog entry agree', () => {
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'kit', 'manifest.json'), 'utf8'));
+  const newest = /^## (\d+\.\d+\.\d+)/m.exec(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'))?.[1];
+  assert.equal(version, newest);
+});

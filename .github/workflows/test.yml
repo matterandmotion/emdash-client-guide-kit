@@ -1,0 +1,30 @@
+# Runs the kit's tests and builds the guide on every pull request. In a guide made from the
+# kit, it runs `npm run check` too, once the guide has its discovered data (src/data/site/).
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build (or check, in a guide)
+        run: |
+          if [ -f src/data/site/model.json ]; then
+            npm run check
+          else
+            npm run build
+          fi

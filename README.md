@@ -9,7 +9,16 @@ It's made for EmDash developers and their coding agents, whatever the tool or mo
 is the entry point. Each guide documents the EmDash version its site runs, and never asks the
 site to upgrade.
 
-**Status:** in development. Not ready to use yet.
+**Status:** an early version (0.x). See [CHANGELOG.md](CHANGELOG.md) for what each version
+does.
+
+- **Checked against EmDash 1.3 and 1.6,** on sites using SQLite and Cloudflare D1/R2 in dev.
+  Newer versions usually work; the guide always describes what the site's own admin shows.
+- **Tested on Linux with Node 24.** macOS and Windows aren't tested yet.
+- **Not in this version yet:**
+  - commands to deploy a guide behind Cloudflare Access (deploying is up to you; see
+    [kit/playbook/08-publishing.md](kit/playbook/08-publishing.md))
+  - a command to update a guide's `kit/` folder to a newer kit
 
 ## Using it
 
