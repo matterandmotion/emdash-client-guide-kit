@@ -11,6 +11,7 @@ files:
 | --- | --- |
 | `bin/kit.mjs` | The command line: `npm run kit -- help` |
 | `commands/` | One file per command |
+| `components/` | Astro components for the articles, imported as `@kit/components/…` |
 | `lib/` | Code the commands share |
 | `schema/` | JSON schemas for the guide's own files |
 | `test/` | The kit's tests: `npm test` |

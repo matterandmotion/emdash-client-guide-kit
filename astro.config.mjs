@@ -6,6 +6,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 const guide = JSON.parse(readFileSync(new URL('./guide.config.json', import.meta.url), 'utf8'));
+const lang = guide.language || 'en';
 
 /** A sidebar group listing every article in one folder of src/content/docs. */
 const group = (label, directory) => ({ label, items: [{ autogenerate: { directory } }] });
@@ -13,13 +14,15 @@ const group = (label, directory) => ({ label, items: [{ autogenerate: { director
 export default defineConfig({
   // 4321 is usually the website's own dev server; the guide runs next to it.
   server: { port: 4322 },
+  // .local-site holds a whole copy of the website: nothing there is part of the guide
+  vite: { server: { watch: { ignored: ['**/.local-site/**'] } } },
   integrations: [
     starlight({
       title: guide.title,
-      description: guide.description,
+      description: guide.description || undefined,
       // Starlight's interface words (search, "On this page") in the guide's language
       defaultLocale: 'root',
-      locales: { root: { label: guide.language, lang: guide.language ?? 'en' } },
+      locales: { root: { label: lang, lang } },
       customCss: ['./src/styles/custom.css'],
       // A private guide: ask search engines not to list it. Access control is what keeps it
       // private; this is only a second layer.
