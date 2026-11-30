@@ -20,6 +20,8 @@ const COMMANDS = {
   discover: () => import('../commands/discover.mjs'),
   sample: () => import('../commands/sample.mjs'),
   shots: () => import('../commands/shots.mjs'),
+  coverage: () => import('../commands/coverage.mjs'),
+  check: () => import('../commands/check.mjs'),
 };
 
 async function help() {

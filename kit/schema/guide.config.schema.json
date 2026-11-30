@@ -5,9 +5,14 @@
   "description": "guide.config.json: what this guide documents and where the website lives. Read by the kit's commands and by astro.config.mjs.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["title", "site"],
+  "required": [
+    "title",
+    "site"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
     "title": {
       "type": "string",
       "minLength": 1,
@@ -25,7 +30,9 @@
     "site": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["repo"],
+      "required": [
+        "repo"
+      ],
       "properties": {
         "repo": {
           "type": "string",
@@ -56,12 +63,32 @@
       "description": "What the guide currently describes. Updated when a refresh of the guide is finished, never by hand in between.",
       "properties": {
         "emdash": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "The EmDash version the guide describes, for example \"1.6.0\"."
         },
         "siteCommit": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "The full commit hash of the website the guide describes."
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What npm run check lets the guide publish.",
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Email addresses the guide may show, for example the client's public contact address. The contact setting and example.com addresses are always allowed."
         }
       }
     }
