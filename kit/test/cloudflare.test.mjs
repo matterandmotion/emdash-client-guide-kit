@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appsAhead, changePeople, hostMatches, includeRules, parsePeople, peopleOf, protectionProblems } from '../lib/access.mjs';
@@ -26,8 +26,10 @@ test('reads JSON with comments and trailing commas, leaving strings alone', () =
   assert.deepEqual(JSON.parse(stripJsonc(text)), { name: 'acme-guide', url: 'https://example.com/a//b', note: 'has "quotes" and /* no comment */', list: [1, 2] });
 });
 
-test('the template wrangler.jsonc ships safe: a placeholder name, no address, no previews', () => {
-  const raw = JSON.parse(stripJsonc(readFileSync(WRANGLER_FILE, 'utf8')));
+// In a guide, wrangler.jsonc is the guide's own: once it names its Worker, this test is the kit's only.
+const shipped = existsSync(WRANGLER_FILE) ? JSON.parse(stripJsonc(readFileSync(WRANGLER_FILE, 'utf8'))) : null;
+test('the template wrangler.jsonc ships safe: a placeholder name, no address, no previews', { skip: shipped?.name !== PLACEHOLDER_NAME && 'this guide has its own wrangler.jsonc' }, () => {
+  const raw = shipped;
   assert.equal(raw.name, PLACEHOLDER_NAME);
   assert.equal(raw.workers_dev, false);
   assert.equal(raw.preview_urls, false);
