@@ -40,6 +40,14 @@ Needs Node 22.12 or newer, git and tar, and the website's git repo on the same m
 When the website changes, ask the agent to refresh the guide
 ([kit/playbook/07-refresh.md](kit/playbook/07-refresh.md)).
 
+## An example
+
+[emdash-client-guide-example](https://github.com/matterandmotion/emdash-client-guide-example) is
+a complete guide made with the kit: 43 articles with field tables and 57 screenshots, for
+EmDash's marketing starter. GLM 5.4 in opencode wrote it from `AGENTS.md`; Claude reviewed and
+finished it. Its website is
+[emdash-client-guide-example-site](https://github.com/matterandmotion/emdash-client-guide-example-site).
+
 ## What the kit does
 
 - **A local copy of the website** (`npm run site`): built from the website repo at one commit,
