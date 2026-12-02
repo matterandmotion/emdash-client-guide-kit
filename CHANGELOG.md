@@ -38,6 +38,16 @@ folder up to date. A guide never has to update: it keeps working with the kit it
 - Custom domains rely on the same Worker-level Access app and are checked by `deploy`, but
   weren't tested on a real zone yet.
 
+**Screenshots** (`npm run shots`)
+- Times show in the website's own time zone (its setting, or UTC), not the developer's, so
+  shots match what the client's editors see and don't give away where they were taken.
+- After a shot's steps, the pointer moves away, so a click doesn't leave a hover style in the
+  shot. A shot whose last step is `hover` keeps it.
+- A part of the public site (`selector`) is captured with `pad` around it, and the site's fixed
+  header and floating bars are hidden so they don't cover it.
+- `kit/playbook/05-screenshots.md` lists where a shot differs from what readers see: stopped
+  animations, moving dates, the local copy's new user, keyboard steps.
+
 ## 0.1.0
 
 The first version. A coding agent, of any tool or model, writes a private website guide for a

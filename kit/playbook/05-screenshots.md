@@ -81,6 +81,23 @@ The local copy's own user is `Dev Admin` / `dev@emdash.local`, which is fine to 
 The kit dismisses EmDash's welcome dialog and its "new version available" notice; anything
 else may need an `actions` step.
 
+## Where a shot differs from what readers see
+
+Write the text around these differences, and check the alt text says only what the shot shows:
+- **Animations are stopped.** Shots are taken the way the site looks to a visitor who asks for
+  less motion. A moving part, such as a scrolling row of logos, shows still, and controls that
+  exist only for the movement (a pause button) are missing. Describe the movement from the code.
+- **Times are in the website's time zone,** or UTC when it has none, not the developer's.
+- **Dates move on.** "23 hours ago", today's date in a calendar, or a scheduled entry change
+  every time a shot is retaken. Keep sample entries dated relative to today (in
+  `sample/local-data.mjs`), and don't write text that depends on the dates in a shot.
+- **The local copy's user is new.** `Dev Admin` has never signed in with a passkey, has none,
+  and wrote nothing ("Last login: Never", "No passkeys registered yet", "Unknown author"). A
+  reader always sees their own. Crop those parts out, or say in the article what the reader
+  sees instead.
+- **Keyboard steps land where the screen says.** `End` moves to the end of the line as shown,
+  not of the paragraph. Look at where the cursor ended up before trusting the shot.
+
 ## In articles
 
 ```mdx
