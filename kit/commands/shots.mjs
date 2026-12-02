@@ -56,7 +56,8 @@ A shot list (shots/<group>.mjs) exports an array of shots:
     actions   steps before the shot: ['click', sel], ['hover', sel], ['press', key],
               ['scroll', sel], ['select', sel, value], ['select-label', sel, text],
               ['wait', ms], ['top'], ['to', sel, offset?] (scroll sel near the top)
-    width, height  the window (default 1280 × 820); pad: space around a part (default 12)
+    width, height  the window (default 1280 × 820)
+    pad       space around a part (default 12, 0 for a panel)
     maxh      cut a captured part to at most this height
     grow      with selector: grow the window until the element fits; block: "start" or "center".
               Inside the editor, use grow: true, block: 'center' to keep the sticky bar out"
@@ -265,8 +266,9 @@ export async function run(args) {
       await page.waitForTimeout(250);
     }
     // the pointer stays where the last click left it, and its hover style would show in the
-    // shot; move it away, unless the shot means to show a hover
-    if (actions.length && actions.at(-1)[0] !== 'hover') {
+    // shot; move it away, unless the shot means to show a hover (a hover, then only waits)
+    const last = actions.findLast(([op]) => op !== 'wait');
+    if (last && last[0] !== 'hover') {
       await page.mouse.move(0, 0);
       await page.waitForTimeout(200);
     }
@@ -299,7 +301,8 @@ export async function run(args) {
   async function take(shot) {
     const width = shot.width ?? 1280;
     const height = shot.height ?? 820;
-    const pad = shot.pad ?? 12;
+    // a panel sits right under the editor's bar or the panel above it, which a pad would show
+    const pad = shot.pad ?? (shot.panel ? 0 : 12);
     if ((shot.kind ?? 'admin') === 'site') {
       // signedIn: the website as a signed-in editor sees it, with EmDash's toolbar (read-only)
       const page = await (shot.signedIn ? admin : visitor).newPage();
