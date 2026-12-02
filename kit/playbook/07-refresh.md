@@ -49,8 +49,31 @@ website has moved on since.
 
 ## A newer kit
 
-A newer kit can know more about newer EmDash versions. Updating the kit is the developer's
-choice; the guide doesn't need it to keep working. If the site runs an EmDash version newer
-than the kit's checklist has seen (`verifiedAgainst` in `kit/checklist/`):
+A newer kit can know more about newer EmDash versions, and fixes the kit's commands. Updating
+the kit is the developer's choice; the guide doesn't need it to keep working. If the site runs
+an EmDash version newer than the kit's checklist has seen (`verifiedAgainst` in
+`kit/checklist/`):
 - say so to the developer
 - rely on the local copy's admin and `admin-map`, which always show the real version
+
+When the developer asks for the update:
+1. **Commit the guide's work first.** The update must be a change of its own.
+2. **See what would change:** `npm run kit -- update` (or `update 0.3.0` for one version).
+   Nothing changes yet. Tell the developer:
+   - files listed as **edited in this guide**: the update replaces them. Move what the guide
+     needs out of `kit/` first, for example into `NOTES.md` or the guide's own files.
+   - files **changed by both**: the update leaves them, and shows the kit's change
+   - `package.json` entries left as they are
+3. **Update:** `npm run kit -- update --apply`. It ends with the kit's CHANGELOG since the
+   guide's version. Do what its notes ask of a guide.
+4. **Bring over the kit's changes** to the files changed by both, where they apply to this
+   guide.
+5. **Re-read `AGENTS.md` and the playbook chapters** the CHANGELOG names: they changed.
+6. **`npm test`, then `npm run check`.** A newer checklist can list items `coverage.json`
+   doesn't cover yet; document them or give a reason, as in step 5 of the refresh above.
+7. **When the CHANGELOG says screenshots changed**, retake them (`npm run shots`) and look at
+   each one again.
+8. **Commit** the update as one change: "Update the kit to 0.3.0".
+
+A guide made with 0.2.0 or earlier has no `update` command yet; the kit's README shows how to
+run the new kit's once.

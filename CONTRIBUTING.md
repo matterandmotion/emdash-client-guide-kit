@@ -5,11 +5,18 @@ This file is for changes to the kit itself. Writing a guide with the kit starts 
 
 ## How the repo is laid out
 
-The repo is both the kit and the template every guide starts from:
-- **`kit/`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`** belong to the kit. A guide receives
-  new versions of them.
-- **Everything else** is the starting point of a guide, and belongs to the guide once it's made:
-  `guide.config.json`, `NOTES.md`, `astro.config.mjs`, `src/`, `README.md`.
+The repo is both the kit and the template every guide starts from. `kit/manifest.json` says who
+owns each file, and `npm run kit -- update` follows it:
+- **`kitFiles`** (`kit/`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md`) belong to
+  the kit. An update replaces them.
+- **`templateFiles`** (`astro.config.mjs`, `wrangler.jsonc`, `.gitignore`…) are starting points
+  that belong to the guide. An update adds the missing ones and updates those a guide never
+  changed; it shows the kit's change for the rest.
+- **`guideFiles`** (`guide.config.json`, `NOTES.md`, `README.md`…) and everything else are the
+  guide's. An update never touches them. `package.json` is merged: new scripts and dependencies
+  are added.
+
+A new file outside `kit/` must be added to one of the lists; a test checks.
 
 See [kit/README.md](kit/README.md) for what's in `kit/`.
 
@@ -93,4 +100,7 @@ their site runs; the kit's job is to know what changed. For each release:
   tag (`v0.1.0`) and a GitHub release with the version's `CHANGELOG.md` section.
 - Before a release, bump `version` in `kit/manifest.json` and add the version to
   `CHANGELOG.md`.
+- When a version asks more of a guide than new files (a new setting, a renamed component,
+  screenshots to retake), say so in its `CHANGELOG.md` section, under **Updating a guide**.
+  `kit update` shows those sections.
 - `main` is what "Use this template" copies.

@@ -15,11 +15,12 @@ does.
 - **Checked against EmDash 1.3 and 1.6,** on sites using SQLite and Cloudflare D1/R2 in dev.
   Newer versions usually work; the guide always describes what the site's own admin shows.
 - **Tested on Linux with Node 24.** macOS and Windows aren't tested yet.
-- **Not in this version yet:** a command to update a guide's `kit/` folder to a newer kit.
 
 ## Using it
 
-Needs Node 22.12 or newer, git and tar, and the website's git repo on the same machine.
+Needs Node 22.12 or newer, git and tar, and the website's git repo on the same machine. Use
+npm 11.21 or newer if the guide's CI runs on GitHub Actions: lockfiles from older npm can fail
+there.
 
 1. Create the guide from this template, as a private repo next to the website's:
 
@@ -39,6 +40,27 @@ Needs Node 22.12 or newer, git and tar, and the website's git repo on the same m
 
 When the website changes, ask the agent to refresh the guide
 ([kit/playbook/07-refresh.md](kit/playbook/07-refresh.md)).
+
+## Updating a guide's kit
+
+A guide keeps the kit version it was made with, and keeps working with it. To bring a guide to
+a newer kit, when you want its fixes or its knowledge of newer EmDash versions:
+
+```bash
+npm run kit -- update            # shows what would change
+npm run kit -- update --apply    # does it; then npm test, npm run check, and commit
+```
+
+It replaces the kit's own files, adds the template's new files, and adds new npm scripts and
+dependencies. The guide's articles, screenshots and settings stay as they are. A file both the
+guide and the kit changed is left alone, with the kit's change shown to bring over by hand.
+
+A guide made with 0.2.0 or earlier has no `update` command yet. Run the new kit's once:
+
+```bash
+git clone --depth 1 https://github.com/matterandmotion/emdash-client-guide-kit ../kit-new
+node ../kit-new/kit/bin/kit.mjs update --guide . --from ../kit-new           # then --apply
+```
 
 ## An example
 

@@ -5,12 +5,13 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { loadConfig, KitError, ROOT } from '../lib/config.mjs';
+import { compareVersions, NPM_LOCKFILE_OK, npmVersion } from '../lib/kit-update.mjs';
 import { checkRepo, emdashRangeAt, findSeedPath, packageManagerAt, resolveCommit } from '../lib/site-repo.mjs';
 
 export const summary = 'Check this machine, guide.config.json and the website repo. Changes nothing.';
 export const usage = `Usage: npm run kit -- doctor
 
-Checks Node, git and tar, reads guide.config.json, and looks at the website repo it names:
+Checks Node, git, tar and npm, reads guide.config.json, and looks at the website repo it names:
 the commit to document, its package manager, the EmDash version it asks for and where its seed
 file is. Exits with 1 when something needs fixing.`;
 
@@ -48,6 +49,10 @@ export async function run() {
   else bad('git', 'not found; install git');
   if (hasCommand('tar')) good('tar');
   else bad('tar', 'not found; the local copy of the website is unpacked with tar');
+  const npm = npmVersion();
+  if (npm && compareVersions(npm, NPM_LOCKFILE_OK) < 0) {
+    console.log(`note     npm ${npm}: package-lock.json files it writes can fail "npm ci" on GitHub Actions. npm ${NPM_LOCKFILE_OK} or newer avoids that (npm install -g npm@latest).`);
+  } else if (npm) good('npm', npm);
 
   let config;
   try {
