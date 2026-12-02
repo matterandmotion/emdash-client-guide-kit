@@ -48,6 +48,9 @@ EmDash's marketing starter. GLM 5.4 in opencode wrote it from `AGENTS.md`; Claud
 finished it. Its website is
 [emdash-client-guide-example-site](https://github.com/matterandmotion/emdash-client-guide-example-site).
 
+**Read it live:** https://emdash-guide-example.matterandmotion.studio (public, because it's an
+example; a client's guide stays behind access control).
+
 ## What the kit does
 
 - **A local copy of the website** (`npm run site`): built from the website repo at one commit,
