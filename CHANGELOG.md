@@ -20,6 +20,24 @@ the kit it was made with.
 **Doctor** notes an npm older than 11.21: lockfiles it writes can fail `npm ci` on GitHub
 Actions.
 
+**Check** reads the articles before building, and names each component used without an import
+(`<Screen>`, `<Fields>`, Starlight's), with the line and the import to add. The build's own
+error for this was hard to read.
+
+**The local copy** starts on a slow first run too: when `astro dev --background` gives up after
+its fixed 30 seconds, the kit starts the server itself and waits for EmDash to answer.
+
+**Screenshots** (`npm run shots`), from the example guide's report on the kit:
+- `editMode: true` on a signed-in site shot turns on the toolbar's Edit mode. Every other
+  signed-in shot starts with it off, so shots no longer depend on the order they run in.
+- `signedOut: true` on an admin shot: the sign-in page, as someone not signed in sees it.
+- The `to` step takes any selector, `text=` included, and scrolls inside the admin's scrolling
+  area too.
+- After a run, `screens.json` drops entries for shots that no longer exist, and the command
+  lists images no shot list names.
+- `kit/playbook/05-screenshots.md`: the whole admin sidebar (`height: 920` in EmDash 1.6), one
+  block of an entry by its `data-block-key`, one name for one picture, slow screens, `pad`.
+
 ## 0.2.0
 
 Publishing behind access control, cleaner screenshots, and a complete example guide.

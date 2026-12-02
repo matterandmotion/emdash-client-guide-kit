@@ -46,16 +46,21 @@ A shot list (shots/<group>.mjs) exports an array of shots:
     row       [list field, n]: the nth row (from 0) of a list field, e.g. ['gallery', 0]
     panel     a heading in the editor's right-hand panel, e.g. "Publish"
     selector  any CSS or Playwright selector (e.g. "main", "text=Personal", "div:has-text('Stats')")
+    signedOut true: as someone not signed in sees the admin, e.g. the sign-in page with
+              path: "/_emdash/admin" (a path, and optionally a selector, only)
   Site shots:
     path      a page, e.g. "/en/projects"
     selector  the part of the page to capture (default: the window), with pad around it; the
               site's fixed header and floating bars are hidden for it
     signedIn  true: as a signed-in editor sees the page, with EmDash's toolbar
+    editMode  true (with signedIn): with the toolbar's Edit mode on. Off otherwise, whatever an
+              earlier shot clicked
   Both:
     wait      a CSS selector to wait for first
     actions   steps before the shot: ['click', sel], ['hover', sel], ['press', key],
               ['scroll', sel], ['select', sel, value], ['select-label', sel, text],
-              ['wait', ms], ['top'], ['to', sel, offset?] (scroll sel near the top)
+              ['wait', ms], ['top'], ['to', sel, offset?] (scroll sel near the top; any
+              selector, also inside the admin's scrolling area)
     width, height  the window (default 1280 × 820)
     pad       space around a part (default 12, 0 for a panel)
     maxh      cut a captured part to at most this height
@@ -68,6 +73,15 @@ Times show in the website's time zone (UTC if it has none), and animations are s
 const SCREENS = join(ROOT, 'src', 'assets', 'screens');
 const RECORD = join(SCREENS, 'screens.json');
 const MAX_WIDTH = 1600;
+
+/** The screenshots in `dir`, as names: "pages/pricing" for pages/pricing.webp. */
+function imagesIn(dir, prefix = '') {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return imagesIn(join(dir, entry.name), `${prefix}${entry.name}/`);
+    return entry.name.endsWith('.webp') ? [`${prefix}${entry.name.slice(0, -5)}`] : [];
+  }).sort();
+}
 
 /** The shot lists in shots/, filtered by "group" or "group:prefix" arguments. */
 export async function loadShots(selectors = []) {
@@ -229,6 +243,17 @@ export async function run(args) {
   await visitor.addInitScript(HIDE_DEV_TOOLBAR);
   await visitor.route('**/*', guard(false));
 
+  // the admin without signing in, read-only too; made when a shot needs it
+  let signedOut;
+  async function signedOutContext() {
+    if (!signedOut) {
+      signedOut = await browser.newContext(common);
+      await signedOut.addInitScript(HIDE_DEV_TOOLBAR);
+      await signedOut.route('**/*', guard(true));
+    }
+    return signedOut;
+  }
+
   const ids = new Map();
   async function entryId(collection, slugOrId, locale) {
     const key = `${collection}\u0000${locale ?? ''}`;
@@ -260,7 +285,15 @@ export async function run(args) {
       else if (op === 'select') await page.locator(a).first().selectOption(b);
       else if (op === 'select-label') await page.locator(a).first().selectOption({ label: b });
       else if (op === 'top') await page.evaluate(() => scrollTo(0, 0));
-      else if (op === 'to') await page.evaluate(([s, o]) => { const e = document.querySelector(s); scrollTo(0, e.getBoundingClientRect().top + scrollY - o); }, [a, b ?? 80]);
+      else if (op === 'to') {
+        await page.locator(a).first().evaluate((el, offset) => {
+          // the nearest ancestor that scrolls (the admin scrolls inside its main area), or the window
+          let box = el.parentElement;
+          while (box && !(box.scrollHeight > box.clientHeight && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+          if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
+          else scrollTo(0, el.getBoundingClientRect().top + scrollY - offset);
+        }, b ?? 80);
+      }
       else if (op === 'wait') await page.waitForTimeout(a);
       else throw new KitError(`unknown action ${op}`);
       await page.waitForTimeout(250);
@@ -305,6 +338,13 @@ export async function run(args) {
     const pad = shot.pad ?? (shot.panel ? 0 : 12);
     if ((shot.kind ?? 'admin') === 'site') {
       // signedIn: the website as a signed-in editor sees it, with EmDash's toolbar (read-only)
+      if (shot.editMode && !shot.signedIn) throw new KitError('editMode needs signedIn: true');
+      if (shot.signedIn) {
+        // EmDash keeps Edit mode in a cookie: every shot starts with it as the shot asks, off
+        // by default, whatever an earlier shot clicked
+        await admin.clearCookies({ name: 'emdash-edit-mode' });
+        if (shot.editMode) await admin.addCookies([{ name: 'emdash-edit-mode', value: 'true', url: site }]);
+      }
       const page = await (shot.signedIn ? admin : visitor).newPage();
       await page.setViewportSize({ width, height });
       await page.goto(site + (shot.path ?? '/'), { waitUntil: 'networkidle', timeout: 120_000 });
@@ -332,6 +372,23 @@ export async function run(args) {
           image = await page.screenshot({ clip: { x, y, width: Math.min(r.r + pad, width) - x, height: Math.min(r.b + pad, height) - y } });
         } else image = await el.screenshot();
       } else image = await page.screenshot();
+      await page.close();
+      return image;
+    }
+
+    if (shot.signedOut) {
+      // the admin as someone not signed in sees it: the sign-in page
+      if (shot.entry || shot.list || shot.fields || shot.field || shot.row || shot.panel) throw new KitError('signedOut shots take a path, such as the sign-in page, not an entry or a list');
+      const page = await (await signedOutContext()).newPage();
+      await page.setViewportSize({ width, height });
+      await page.goto(site + (shot.path ?? '/_emdash/admin'), { timeout: 120_000 });
+      await page.waitForLoadState('networkidle');
+      // the admin shows "Loading EmDash…" for a few seconds before the sign-in form
+      await page.waitForSelector('button, input', { timeout: 90_000 });
+      if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });
+      await page.waitForTimeout(900);
+      await act(page, shot.actions);
+      const image = shot.selector ? await page.locator(shot.selector).first().screenshot() : await page.screenshot();
       await page.close();
       return image;
     }
@@ -410,11 +467,19 @@ export async function run(args) {
   }
   await browser.close();
   mkdirSync(SCREENS, { recursive: true });
+  // a renamed or removed shot leaves its entry behind: drop entries without an image, and list
+  // the images no shot list names any more
+  for (const name of Object.keys(record)) if (!existsSync(join(SCREENS, `${name}.webp`))) delete record[name];
+  const listed = new Set((await loadShots()).map(({ shot }) => shot.name));
+  const unlisted = imagesIn(SCREENS).filter((name) => !listed.has(name));
   const sorted = Object.fromEntries(Object.keys(record).sort().map((k) => [k, record[k]]));
   writeFileSync(RECORD, `${JSON.stringify(sorted, null, 2)}\n`);
 
   if (blocked.length) console.log(`\nBlocked ${blocked.length} requests to the website's public domains (${[...blockedHosts].join(', ')}).`);
   if (external.size) console.log(`Pages also loaded files from: ${[...external].sort().join(', ')}`);
+  if (unlisted.length) {
+    console.log(`\nNo shot list names these images any more (renamed or removed?). Delete the ones no article uses:\n${unlisted.map((n) => `  ${relative(ROOT, SCREENS)}/${n}.webp`).join('\n')}`);
+  }
   console.log(`\n${shots.length - failed} of ${shots.length} shots taken into ${relative(ROOT, SCREENS)}/. Look at each one before using it.`);
   return failed ? 1 : 0;
 }
