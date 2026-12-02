@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { assertLocal, getJson } from '../lib/local.mjs';
 import { isServing, publicHosts, readSession } from '../lib/local-site.mjs';
-import { adminReady, fieldRect, rowRect, HIDE_DEV_TOOLBAR, loadWholePage, panelRect, selectorRect, visibleImages } from '../lib/shots-browser.mjs';
+import { HIDE_DEV_TOOLBAR, adminReady, fieldRect, hideFloatingAround, loadWholePage, panelRect, rowRect, selectorRect, visibleImages } from '../lib/shots-browser.mjs';
 
 export const summary = 'Take the screenshots listed in shots/*.mjs from the local copy.';
 export const usage = `Usage: npm run shots [-- <group>[:<prefix>] ...] [--list]
@@ -48,7 +48,8 @@ A shot list (shots/<group>.mjs) exports an array of shots:
     selector  any CSS or Playwright selector (e.g. "main", "text=Personal", "div:has-text('Stats')")
   Site shots:
     path      a page, e.g. "/en/projects"
-    selector  the part of the page to capture (default: the window)
+    selector  the part of the page to capture (default: the window), with pad around it; the
+              site's fixed header and floating bars are hidden for it
     signedIn  true: as a signed-in editor sees the page, with EmDash's toolbar
   Both:
     wait      a CSS selector to wait for first
@@ -60,7 +61,8 @@ A shot list (shots/<group>.mjs) exports an array of shots:
     grow      with selector: grow the window until the element fits; block: "start" or "center".
               Inside the editor, use grow: true, block: 'center' to keep the sticky bar out"
 
-Screenshots are taken at twice their size on the page, and stored as WebP at most 1600 px wide.`;
+Screenshots are taken at twice their size on the page, and stored as WebP at most 1600 px wide.
+Times show in the website's time zone (UTC if it has none), and animations are stopped.`;
 
 const SCREENS = join(ROOT, 'src', 'assets', 'screens');
 const RECORD = join(SCREENS, 'screens.json');
@@ -120,6 +122,20 @@ async function dismissWelcome(page, ms) {
   return true;
 }
 
+/** The website's time zone setting (Settings › General), or UTC when it has none. */
+async function siteTimeZone(site, token) {
+  try {
+    const zone = (await getJson(`${site}/_emdash/api/settings`, { token }))?.timezone;
+    if (zone) {
+      new Intl.DateTimeFormat('en-US', { timeZone: zone }); // throws on an unknown zone
+      return zone;
+    }
+  } catch {
+    // older EmDash versions have no time zone setting
+  }
+  return 'UTC';
+}
+
 async function launch(chromium) {
   const options = { headless: true };
   if (process.env.KIT_CHROME) return chromium.launch({ ...options, executablePath: process.env.KIT_CHROME });
@@ -166,8 +182,12 @@ export async function run(args) {
     throw new KitError('sharp is missing: npm install');
   }
 
+  // dates and times in the admin show in the browser's time zone: use the website's own, so the
+  // shots match what its editors see and don't give away where they were taken
+  const timezoneId = await siteTimeZone(site, token);
+  console.log(`Times in the screenshots are in the website's time zone, ${timezoneId}.`);
   const browser = await launch(playwright.chromium);
-  const common = { deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce', locale: config.language === 'en' ? 'en-US' : config.language, viewport: { width: 1280, height: 820 } };
+  const common = { deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce', timezoneId, locale: config.language === 'en' ? 'en-US' : config.language, viewport: { width: 1280, height: 820 } };
   const blocked = [];
   const external = new Set();
   const guard = (readOnly) => async (route) => {
@@ -244,6 +264,12 @@ export async function run(args) {
       else throw new KitError(`unknown action ${op}`);
       await page.waitForTimeout(250);
     }
+    // the pointer stays where the last click left it, and its hover style would show in the
+    // shot; move it away, unless the shot means to show a hover
+    if (actions.length && actions.at(-1)[0] !== 'hover') {
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(200);
+    }
   }
 
   async function clip(page, rectFn, arg, { pad, width, maxh }) {
@@ -284,12 +310,24 @@ export async function run(args) {
       if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });
       await act(page, shot.actions);
       let image;
+      // a part of the page: the site's fixed header and floating bars would cover it
+      if (shot.selector) await page.locator(shot.selector).first().evaluate(hideFloatingAround).catch(() => {});
       if (shot.selector && shot.grow) image = await clip(page, selectorRect, [shot.selector, shot.block ?? 'start'], { pad, width, maxh: shot.maxh });
       else if (shot.selector) {
         const el = page.locator(shot.selector).first();
-        await el.scrollIntoViewIfNeeded();
+        // with room around it when it fits in the window, as tall as it is when it doesn't
+        const r = await el.evaluate((node, p) => {
+          node.scrollIntoView({ block: 'start' });
+          scrollBy(0, -p);
+          const b = node.getBoundingClientRect();
+          return { x: b.left, y: b.top, r: b.right, b: b.bottom };
+        }, pad);
         await page.waitForTimeout(500);
-        image = await el.screenshot();
+        if (r.b - r.y + 2 * pad <= height) {
+          const x = Math.max(r.x - pad, 0);
+          const y = Math.max(r.y - pad, 0);
+          image = await page.screenshot({ clip: { x, y, width: Math.min(r.r + pad, width) - x, height: Math.min(r.b + pad, height) - y } });
+        } else image = await el.screenshot();
       } else image = await page.screenshot();
       await page.close();
       return image;
