@@ -174,10 +174,16 @@ function supportsBackground(astro, env) {
 export async function startServer(port) {
   const env = safeEnv();
   const astro = binOf(PATHS.site, 'astro');
+  let started = false;
   if (supportsBackground(astro, env)) {
     const result = spawnSync(process.execPath, [astro.file, 'dev', '--background', '--port', String(port)], { cwd: PATHS.site, env, encoding: 'utf8' });
-    if (result.status !== 0) throw new KitError(`astro dev didn't start:\n${(result.stderr || result.stdout).trim().split('\n').slice(-15).join('\n')}`);
-  } else {
+    const output = (result.stderr || result.stdout).trim();
+    started = result.status === 0;
+    // astro gives a background server 30 seconds, which a first start (dependencies to
+    // optimise, a fresh database) can need more than: then start it ourselves, without a limit
+    if (!started && !/failed to start within/.test(output)) throw new KitError(`astro dev didn't start:\n${output.split('\n').slice(-15).join('\n')}`);
+  }
+  if (!started) {
     const log = openSync(PATHS.devLog, 'w');
     const child = spawn(process.execPath, [astro.file, 'dev', '--port', String(port)], { cwd: PATHS.site, env, detached: true, stdio: ['ignore', log, log] });
     writeFileSync(PATHS.pid, String(child.pid));
