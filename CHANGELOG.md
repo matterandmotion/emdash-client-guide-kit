@@ -1,7 +1,24 @@
 # Changelog
 
 What each version of the kit does, for developers deciding whether to bring a guide's `kit/`
-folder up to date. A guide never has to update: it keeps working with the kit it was made with.
+folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
+the kit it was made with.
+
+## Unreleased
+
+**Updating a guide's kit** (`npm run kit -- update`, `kit/playbook/07-refresh.md`)
+- Shows what would change; `--apply` does it, on top of committed files only.
+- Replaces the kit's own files and adds the template's new ones. Template files a guide never
+  changed are updated; for those both sides changed, it shows the kit's change to bring over by
+  hand. `package.json` gets the kit's new scripts and dependencies, then `npm install` runs.
+- Tells the guide's own changes from the kit's by comparing with the guide's version as
+  released. Edits a guide made inside `kit/` are listed before they're replaced.
+- Ends with the CHANGELOG sections since the guide's version.
+- `kit/manifest.json` now lists which files are the kit's, the template's and the guide's.
+- Guides made with 0.2.0 or earlier run the new kit's command once: see the README.
+
+**Doctor** notes an npm older than 11.21: lockfiles it writes can fail `npm ci` on GitHub
+Actions.
 
 ## 0.2.0
 

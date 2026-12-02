@@ -25,6 +25,7 @@ const COMMANDS = {
   'admin-map': () => import('../commands/admin-map.mjs'),
   access: () => import('../commands/access.mjs'),
   deploy: () => import('../commands/deploy.mjs'),
+  update: () => import('../commands/update.mjs'),
 };
 
 async function help() {

@@ -1,7 +1,7 @@
 # kit/
 
 This folder belongs to the kit, together with `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`.
-Don't change it in a guide: a later version of the kit replaces it. Everything about the client
+Don't change it in a guide: a later version of the kit replaces it (`npm run kit -- update`). Everything about the client
 and their website lives in the guide's own files:
 
 - `guide.config.json`, `NOTES.md`, `coverage.json` and `astro.config.mjs`
