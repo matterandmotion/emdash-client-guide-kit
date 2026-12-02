@@ -3,7 +3,13 @@
 What each version of the kit does, for developers deciding whether to bring a guide's `kit/`
 folder up to date. A guide never has to update: it keeps working with the kit it was made with.
 
-## Unreleased
+## 0.2.0
+
+Publishing behind access control, cleaner screenshots, and a complete example guide.
+
+**An example:** [emdash-client-guide-example](https://github.com/matterandmotion/emdash-client-guide-example)
+is a finished guide for EmDash's marketing starter, written with this version by GLM 5.4 in
+opencode, and reviewed and finished by Claude.
 
 **Publishing on Cloudflare, behind Access** (`kit/playbook/08-publishing.md`)
 - `wrangler.jsonc` in the template: the guide as static files on a Worker. It starts with a
