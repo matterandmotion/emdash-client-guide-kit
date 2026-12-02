@@ -113,3 +113,19 @@ export function adminReady() {
   const t = document.body?.innerText ?? '';
   return !(t.includes('Loading configuration') || t.includes('Loading...') || t.includes('Loading…'));
 }
+
+/**
+ * Hides the page's fixed and sticky parts (a floating header, a cookie bar) that aren't part of
+ * `target`, so they don't cover a captured part of the page. Runs in the page.
+ */
+export function hideFloatingAround(target) {
+  let hidden = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    const { position } = getComputedStyle(el);
+    if ((position === 'fixed' || position === 'sticky') && !el.contains(target) && !target.contains(el)) {
+      el.style.setProperty('visibility', 'hidden', 'important');
+      hidden++;
+    }
+  }
+  return hidden;
+}

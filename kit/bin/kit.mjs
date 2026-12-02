@@ -23,6 +23,8 @@ const COMMANDS = {
   coverage: () => import('../commands/coverage.mjs'),
   check: () => import('../commands/check.mjs'),
   'admin-map': () => import('../commands/admin-map.mjs'),
+  access: () => import('../commands/access.mjs'),
+  deploy: () => import('../commands/deploy.mjs'),
 };
 
 async function help() {
@@ -32,7 +34,7 @@ async function help() {
     lines.push(`  ${name.padEnd(16)}${command.summary}`);
   }
   lines.push(`  ${'help'.padEnd(16)}This list. "help <command>" shows a command's options.`);
-  lines.push('', 'Short forms: npm run site | discover | sample:export | shots | coverage | check');
+  lines.push('', 'Short forms: npm run site | discover | sample:export | shots | coverage | check | access | deploy');
   console.log(lines.join('\n'));
 }
 

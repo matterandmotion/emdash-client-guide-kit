@@ -22,7 +22,8 @@ See [kit/README.md](kit/README.md) for what's in `kit/`.
   copying it.
 - **Only localhost.** Anything that talks to a running site goes through `assertLocal`. Screenshot
   and crawl contexts block admin writes and the site's public domains.
-- **No Cloudflare credentials** reach the local copy (`safeEnv`).
+- **No Cloudflare credentials** reach the local copy (`safeEnv`). Only `access` and `deploy`
+  use them, for the guide's own Worker and Access app, and never print the token.
 - **Commands explain themselves:** a `summary` and a `usage` (`npm run kit -- help <command>`),
   and errors as `KitError` with what to do next.
 - **Plain words** in messages and docs: they're read by agents and developers, and passed on to
@@ -47,6 +48,12 @@ The kit was built against two client sites, one on EmDash 1.3 (SQLite in dev) an
 (Cloudflare D1 and R2 in dev). Cover both kinds of runtime when the change could differ between
 them. Never commit anything from a client site: not screenshots, not samples, not discovered
 data.
+
+Changes to `access` or `deploy` must be tried on a Cloudflare account kept for testing, never
+on one that hosts real guides or sites. Use a test copy of the template, with its own Worker
+name, and two email addresses you control: one on the list and one not. Check in private
+windows that the first gets in and the second gets no code. Delete the Worker, the Access app,
+its policy and the test users' seats afterwards.
 
 Changes to `AGENTS.md` or the playbook are best tried the way they're used: give a fresh agent,
 with no other context, a new guide made from the template and nothing but a developer's brief.

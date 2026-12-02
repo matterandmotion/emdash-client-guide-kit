@@ -3,6 +3,58 @@
 What each version of the kit does, for developers deciding whether to bring a guide's `kit/`
 folder up to date. A guide never has to update: it keeps working with the kit it was made with.
 
+## 0.2.0
+
+Publishing behind access control, cleaner screenshots, and a complete example guide.
+
+**An example:** [emdash-client-guide-example](https://github.com/matterandmotion/emdash-client-guide-example)
+is a finished guide for EmDash's marketing starter, written with this version by GLM 5.4 in
+opencode, and reviewed and finished by Claude.
+
+**Publishing on Cloudflare, behind Access** (`kit/playbook/08-publishing.md`)
+- `wrangler.jsonc` in the template: the guide as static files on a Worker. It starts with a
+  placeholder name the commands refuse, and with no address.
+- `npm run access -- setup <people…>`:
+  - creates the guide's Worker, still empty
+  - creates an Access app on the Worker itself, which protects every address of it, previews
+    included, with a reusable policy for the readers
+  - turns on One-time PIN sign-in, and asks first when the account already has other Access
+    apps
+- `npm run access -- list | add | remove`: who can read the guide, who has signed in, seats in
+  use. `remove` signs the person out at once and frees their seat. The list lives only in
+  Cloudflare.
+- `npm run deploy`:
+  - refuses unless Access protects the Worker with no rule that lets everyone in, and no other
+    Access app on one of its addresses (which Cloudflare checks first) lets people in without
+    the list
+  - runs `npm run check`, then a pinned `wrangler deploy` through `npx`, so guides don't
+    install wrangler
+  - waits 20 seconds, then asks every address (`workers.dev`, custom domains, routes, the latest
+    preview) for a page 4 times without signing in
+  - if any shows the guide, turns off the `workers.dev` address and previews, and fails
+- `npm run deploy -- verify` runs that check alone.
+- Credentials come from `--env-file <file outside the repo>`, the environment, or a
+  git-ignored `.env`. The token is never printed.
+- Every page also sends `X-Robots-Tag: noindex, nofollow` (`public/_headers`).
+- Tested on a dedicated Cloudflare account with the `workers.dev` address:
+  - a listed address gets a code and gets in, an unlisted one gets no code
+  - `add` lets someone in; `remove` signs them out at once
+  - a hostname app with a bypass rule is refused before deploying; when an exposure reaches
+    the check, the lock turns the address off
+- Custom domains rely on the same Worker-level Access app and are checked by `deploy`, but
+  weren't tested on a real zone yet.
+
+**Screenshots** (`npm run shots`)
+- Times show in the website's own time zone (its setting, or UTC), not the developer's, so
+  shots match what the client's editors see and don't give away where they were taken.
+- After a shot's steps, the pointer moves away, so a click doesn't leave a hover style in the
+  shot. A shot whose last step is `hover`, or a `hover` followed only by `wait`s, keeps it.
+- A `panel` shot has no `pad` by default, so it no longer shows a sliver of the bar above.
+- A part of the public site (`selector`) is captured with `pad` around it, and the site's fixed
+  header and floating bars are hidden so they don't cover it.
+- `kit/playbook/05-screenshots.md` lists where a shot differs from what readers see: stopped
+  animations, moving dates, the local copy's new user, keyboard steps.
+
 ## 0.1.0
 
 The first version. A coding agent, of any tool or model, writes a private website guide for a

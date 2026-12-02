@@ -17,6 +17,8 @@
     "shots": "node kit/bin/kit.mjs shots",
     "coverage": "node kit/bin/kit.mjs coverage",
     "check": "node kit/bin/kit.mjs check",
+    "access": "node kit/bin/kit.mjs access",
+    "deploy": "node kit/bin/kit.mjs deploy",
     "test": "node --test 'kit/test/*.test.mjs'"
   },
   "dependencies": {
