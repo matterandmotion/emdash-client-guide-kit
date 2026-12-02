@@ -42,7 +42,8 @@ folder up to date. A guide never has to update: it keeps working with the kit it
 - Times show in the website's own time zone (its setting, or UTC), not the developer's, so
   shots match what the client's editors see and don't give away where they were taken.
 - After a shot's steps, the pointer moves away, so a click doesn't leave a hover style in the
-  shot. A shot whose last step is `hover` keeps it.
+  shot. A shot whose last step is `hover`, or a `hover` followed only by `wait`s, keeps it.
+- A `panel` shot has no `pad` by default, so it no longer shows a sliver of the bar above.
 - A part of the public site (`selector`) is captured with `pad` around it, and the site's fixed
   header and floating bars are hidden so they don't cover it.
 - `kit/playbook/05-screenshots.md` lists where a shot differs from what readers see: stopped
