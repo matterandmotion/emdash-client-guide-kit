@@ -93,8 +93,8 @@ example; a client's guide stays behind access control).
   screenshot is missing, a link is broken, or something private shows.
 - **Private publishing, if you want it** (`npm run access`, `npm run deploy`): the guide on a
   Cloudflare Worker with Cloudflare Access in front, readers invited by email, and a check
-  after each deploy that no address shows the guide without sign-in. Any other static host
-  works too.
+  after each deploy that no address shows the guide without sign-in. It can also deploy from
+  GitHub Actions on every push. Any other static host works too.
 
 How an agent uses all this is in [AGENTS.md](AGENTS.md) and [kit/playbook/](kit/playbook/).
 `kit/` belongs to the kit; everything else belongs to a guide made from it

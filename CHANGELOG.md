@@ -17,6 +17,11 @@ the kit it was made with.
 - `kit/manifest.json` now lists which files are the kit's, the template's and the guide's.
 - Guides made with 0.2.0 or earlier run the new kit's command once: see the README.
 
+**Deploying from GitHub Actions** (optional, `kit/templates/deploy.yml`): copied to
+`.github/workflows/`, it runs `npm run deploy` on every push to `main`, with a token that can
+deploy Workers and only read Access. Setting up Access and managing readers stay on the
+developer's machine. `kit/playbook/08-publishing.md` has the steps.
+
 **Doctor** notes an npm older than 11.21: lockfiles it writes can fail `npm ci` on GitHub
 Actions.
 
