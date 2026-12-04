@@ -146,6 +146,38 @@ The check asks from the developer's machine, so it reaches only the Cloudflare l
 them. The main protection is the Access app on the Worker, and the checks `deploy` makes before
 deploying. The check afterwards is a second line.
 
+### Deploying from GitHub Actions
+
+Instead of `npm run deploy` on the developer's machine, GitHub can deploy the guide each time
+`main` changes. It's optional, and only for the deploy: setting up Access and changing who can
+read the guide stay on the developer's machine.
+
+1. **Set up Access first,** from the developer's machine (step 2 above), and commit the
+   `wrangler.jsonc` change it makes.
+2. **A token for GitHub only,** with less than the developer's: **My Profile › API Tokens ›
+   Create Token**:
+   - start from the **Edit Cloudflare Workers** template
+   - add **Account › Access: Apps and Policies › Read**: `deploy` checks the Access app, and
+     never changes it
+   - under **Account Resources**, include only this account
+3. **The workflow:** copy `kit/templates/deploy.yml` to `.github/workflows/deploy.yml`.
+4. **The secrets:** in the repo's **Settings › Secrets and variables › Actions**, add two
+   repository secrets, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Where GitHub offers
+   environments (public repos, or paid plans), put them in an environment `cloudflare` allowed
+   only on `main` instead, and uncomment `environment: cloudflare` in the workflow.
+5. **Push to `main`,** or run the workflow by hand under **Actions › Deploy**. The run's log
+   shows `deploy`'s own output: the check, the deploy, and the privacy check of every address.
+
+**The token can change every Worker on the account.** Cloudflare can't limit a token to one
+Worker. Anyone who can push a workflow to the guide's repo can use the token, so they could
+change any Worker on the account, the client's website included if it runs there. When the
+website's Workers share the account, deploy from the developer's machine, or keep the guide on
+an account of its own.
+
+The privacy check runs from GitHub's servers, so it reaches the Cloudflare locations near them.
+If it fails, the run fails and the `workers.dev` address is turned off, as on the developer's
+machine.
+
 ### Taking a guide down
 
 1. Free the readers' seats first, while the kit can still find them:
