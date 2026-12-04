@@ -87,6 +87,23 @@ test('collections that look like people\'s data are recognised by whole words', 
   }
 });
 
+// emdash-cms/emdash#5267: once export-seed links terms itself, it may pick another anchor than
+// the database's. Adding the kit's link too would make the pair point at each other.
+test('leaves terms alone when the export already links their translation group', async () => {
+  const { linkTermTranslations } = await import('../lib/sample.mjs');
+  const taxonomies = [
+    { name: 'category', locale: 'de', terms: [{ id: 'term:category:nachrichten:de', slug: 'nachrichten', label: 'Nachrichten', locale: 'de' }] },
+    { name: 'category', locale: 'en', terms: [{ id: 'term:category:news:en', slug: 'news', label: 'News', locale: 'en', translationOf: 'term:category:nachrichten:de' }] },
+  ];
+  const dbTerms = [
+    { taxonomy: 'category', id: 'A', slug: 'news', locale: 'en', group: 'A' },
+    { taxonomy: 'category', id: 'B', slug: 'nachrichten', locale: 'de', group: 'A' },
+  ];
+  assert.equal(linkTermTranslations(taxonomies, dbTerms), 0);
+  assert.equal(taxonomies[0].terms[0].translationOf, undefined, 'no link back to the term that links here');
+  assert.equal(taxonomies[1].terms[0].translationOf, 'term:category:nachrichten:de');
+});
+
 test('links translated terms the way the database groups them', async () => {
   const { linkTermTranslations } = await import('../lib/sample.mjs');
   const taxonomies = [

@@ -1,5 +1,19 @@
 {
   "name": "emdash-client-guide-kit",
-  "version": "0.2.0",
-  "emdashVerified": ["1.3.0", "1.6.0"]
+  "version": "0.3.0",
+  "repository": "https://github.com/matterandmotion/emdash-client-guide-kit",
+  "emdashVerified": ["1.3.0", "1.6.0"],
+  "kitFiles": ["kit", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "CHANGELOG.md"],
+  "templateFiles": [
+    ".github/workflows/test.yml",
+    ".gitignore",
+    ".node-version",
+    "astro.config.mjs",
+    "public/_headers",
+    "src/content.config.ts",
+    "src/styles/custom.css",
+    "tsconfig.json",
+    "wrangler.jsonc"
+  ],
+  "guideFiles": ["README.md", "LICENSE", "NOTES.md", "guide.config.json", "src/content/docs/index.mdx"]
 }

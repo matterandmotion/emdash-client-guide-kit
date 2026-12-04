@@ -1,7 +1,57 @@
 # Changelog
 
 What each version of the kit does, for developers deciding whether to bring a guide's `kit/`
-folder up to date. A guide never has to update: it keeps working with the kit it was made with.
+folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
+the kit it was made with.
+
+## 0.3.0
+
+Updating a guide's kit with one command, an optional deploy from GitHub Actions, and fixes from
+the example guide's report on the kit.
+
+**Updating a guide's kit** (`npm run kit -- update`, `kit/playbook/07-refresh.md`)
+- Shows what would change; `--apply` does it, on top of committed files only.
+- Replaces the kit's own files and adds the template's new ones. Template files a guide never
+  changed are updated; for those both sides changed, it shows the kit's change to bring over by
+  hand. `package.json` gets the kit's new scripts and dependencies, then `npm install` runs.
+- Tells the guide's own changes from the kit's by comparing with the guide's version as
+  released. Edits a guide made inside `kit/` are listed before they're replaced.
+- Ends with the CHANGELOG sections since the guide's version.
+- `kit/manifest.json` now lists which files are the kit's, the template's and the guide's.
+- Guides made with 0.2.0 or earlier run the new kit's command once: see the README.
+
+**Deploying from GitHub Actions** (optional, `kit/templates/deploy.yml`): copied to
+`.github/workflows/`, it runs `npm run deploy` on every push to `main`, with a token that can
+deploy Workers and only read Access. Setting up Access and managing readers stay on the
+developer's machine. `kit/playbook/08-publishing.md` has the steps. Tested from a private repo
+on GitHub's free plan, on a test account, with exactly that token: the guide deployed and every
+address asked for sign-in.
+
+**Doctor** notes an npm older than 11.21: lockfiles it writes can fail `npm ci` on GitHub
+Actions.
+
+**Check** reads the articles before building, and names each component used without an import
+(`<Screen>`, `<Fields>`, Starlight's), with the line and the import to add. The build's own
+error for this was hard to read.
+
+**Sample content** (`npm run sample:export`) is ready for EmDash's fix of the term translation
+links `export-seed` leaves out ([emdash#5267](https://github.com/emdash-cms/emdash/issues/5267)):
+terms the export already links are left as they are, instead of getting a link back that would
+make the pair point at each other.
+
+**The local copy** starts on a slow first run too: when `astro dev --background` gives up after
+its fixed 30 seconds, the kit starts the server itself and waits for EmDash to answer.
+
+**Screenshots** (`npm run shots`), from the example guide's report on the kit:
+- `editMode: true` on a signed-in site shot turns on the toolbar's Edit mode. Every other
+  signed-in shot starts with it off, so shots no longer depend on the order they run in.
+- `signedOut: true` on an admin shot: the sign-in page, as someone not signed in sees it.
+- The `to` step takes any selector, `text=` included, and scrolls inside the admin's scrolling
+  area too.
+- After a run, `screens.json` drops entries for shots that no longer exist, and the command
+  lists images no shot list names.
+- `kit/playbook/05-screenshots.md`: the whole admin sidebar (`height: 920` in EmDash 1.6), one
+  block of an entry by its `data-block-key`, one name for one picture, slow screens, `pad`.
 
 ## 0.2.0
 

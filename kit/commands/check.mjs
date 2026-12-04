@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadConfig, ROOT } from '../lib/config.mjs';
+import { articleProblems } from '../lib/articles.mjs';
 import { binOf } from '../lib/emdash-cli.mjs';
 import { privacyProblems, readBuiltSite, resolveLink } from '../lib/built-site.mjs';
 import { checkCoverage, fieldsNotShown, requiredItems } from '../lib/coverage.mjs';
@@ -15,7 +16,8 @@ import { FILE as COVERAGE, loadChecklist, loadDiscovery } from './coverage.mjs';
 export const summary = 'Build the guide and check coverage, fields, screenshots, links and privacy.';
 export const usage = `Usage: npm run check [-- --no-build]
 
-Builds the guide (npm run build), then checks:
+First reads the articles for components used without an import, which the build reports
+badly. Then builds the guide (npm run build), and checks:
   coverage     every item in coverage.json for this site is documented (on a page that
                exists) or has a reason; nothing is left "todo"   (npm run coverage)
   fields       every field of a documented collection or block type is in a <Fields> table,
@@ -37,6 +39,12 @@ export async function run(args) {
   const errors = [];
   const warnings = [];
   const report = (group, list, into) => list.forEach((line) => into.push(`${group}: ${line}`));
+
+  const sourceProblems = articleProblems(ROOT);
+  if (sourceProblems.length) {
+    console.log(`The articles won't build:\n${sourceProblems.map((p) => `  ${p}`).join('\n')}`);
+    return 1;
+  }
 
   if (!values['no-build']) {
     console.log('Building the guide…');

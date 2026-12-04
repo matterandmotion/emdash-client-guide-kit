@@ -60,6 +60,7 @@ Check before changing anything:
 | 5. Take the screenshots | `npm run shots` | [05 Screenshots](kit/playbook/05-screenshots.md) |
 | 6. Check, and hand over for review | `npm run check` | [06 Check and review](kit/playbook/06-check-and-review.md) |
 | Later: the website changed | the same commands again | [07 Refresh](kit/playbook/07-refresh.md) |
+| Later: a newer kit (only when the developer asks) | `npm run kit -- update` | [07 › A newer kit](kit/playbook/07-refresh.md#a-newer-kit) |
 | Publishing (only when the developer asks) | `npm run access`, `npm run deploy` | [08 Publishing](kit/playbook/08-publishing.md) |
 
 Every command runs as `npm run kit -- <command>`. The common ones also have short forms:

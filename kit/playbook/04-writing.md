@@ -167,6 +167,8 @@ Why, and what to do instead.
 :::
 ```
 
+- **Import every component an article uses,** as above, after the frontmatter. `npm run check`
+  names a missing import before it builds.
 - **`<Fields>`** labels come from the model. An unknown collection or field stops the build:
   run `npm run discover` after the site changes.
 - **Every `<Screen>` needs alt text** that says what the screenshot shows. Screenshots not

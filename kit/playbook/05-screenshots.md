@@ -24,6 +24,9 @@ export default [
 `npm run kit -- help shots` explains every option. Note that a shot's `width` is the browser
 window's width; `<Screen width>` in an article is how wide the picture shows.
 
+**One picture, one shot.** When two articles need the same picture, use the same `name` in both
+rather than a second shot of the same thing.
+
 ```bash
 npm run shots                  # every shot
 npm run shots -- pages         # the shots in shots/pages.mjs
@@ -31,7 +34,8 @@ npm run shots -- pages:admin-  # those in pages.mjs whose name, or its part afte
 ```
 
 Each becomes `src/assets/screens/<name>.webp`. `src/assets/screens/screens.json` records the
-EmDash version and website commit it came from.
+EmDash version and website commit it came from. After renaming or removing a shot,
+`npm run shots` lists the images no shot list names any more: delete those no article uses.
 
 ## What to capture
 
@@ -42,9 +46,17 @@ EmDash version and website commit it came from.
 - **One row of a list field** with `row: ['gallery', 0]` (the list's slug and the row, from 0).
 - **Panels** of the editor, by their heading (`panel: 'Publish'`).
 - **The website as a signed-in editor sees it,** with EmDash's toolbar, with `signedIn: true`
-  on a site shot.
+  on a site shot. Add `editMode: true` for the toolbar's Edit mode; every other signed-in shot
+  starts with it off.
+- **The sign-in page,** with `signedOut: true, path: '/_emdash/admin'`.
+- **The whole admin sidebar:** the default window cuts it off before its last links. In EmDash
+  1.6, `height: 920` shows it down to **Settings**.
 - **A part of the editor by `selector`:** add `grow: true, block: 'center'` so the editor's
   sticky bar stays out of the picture.
+- **One block of an entry,** in EmDash 1.6: `selector: "[data-block-key='<key>']"` with
+  `grow: true, block: 'center'`, where `<key>` is the block's `_key` in the entry's content (in
+  `sample/seed.json`). Expand it first with `actions`. `row` reaches only a collection's own
+  lists; for a row of a list inside a block, expand the row and capture the block.
 - **Menus and dialogs**, with `actions`, for example
   `[['click', "button:has-text('Dev Admin')"], ['wait', 800]]`.
 - **Show the state the article describes.**
@@ -67,7 +79,10 @@ button, or the confirmation dialog before it's confirmed, and describe the resul
 
 `npm run check` reads the guide's text, not its images. Open every screenshot and check:
 - it shows what the alt text says, and the part you meant is in the frame
-- no dialog, notice or loading spinner covers it
+- no dialog, notice or loading spinner covers it. For a slow screen, add
+  `wait: '<a selector for what should show>'`, or an `['wait', 1500]` step
+- no sliver of the part above or beside it shows at an edge. Set a smaller `pad` (`0` for none),
+  or capture an element inside the part
 - **nothing private is in it**
 
 Be most careful with these screens. Crop them to what the article needs, or leave them out:

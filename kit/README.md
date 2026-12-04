@@ -1,7 +1,7 @@
 # kit/
 
 This folder belongs to the kit, together with `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`.
-Don't change it in a guide: a later version of the kit replaces it. Everything about the client
+Don't change it in a guide: a later version of the kit replaces it (`npm run kit -- update`). Everything about the client
 and their website lives in the guide's own files:
 
 - `guide.config.json`, `NOTES.md`, `coverage.json` and `astro.config.mjs`
@@ -11,7 +11,7 @@ and their website lives in the guide's own files:
 | --- | --- |
 | `playbook/` | How to write a guide, step by step; `AGENTS.md` links into it |
 | `checklist/` | Every part of the EmDash admin a guide may need to cover, with what changed in which version |
-| `templates/` | Starting points for a guide's `README.md` and `sample/local-data.mjs` |
+| `templates/` | Starting points for a guide's `README.md` and `sample/local-data.mjs`, and an optional deploy workflow (`deploy.yml`) |
 | `bin/kit.mjs` | The command line: `npm run kit -- help` |
 | `commands/` | One file per command |
 | `components/` | Astro components for the articles (`<Fields>`, `<Screen>`), imported as `@kit/components/…` |
