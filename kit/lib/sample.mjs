@@ -206,7 +206,9 @@ const termSeedId = (taxonomy, slug, locale) => `term:${taxonomy}:${slug}${locale
 /**
  * Gives a sample's taxonomy terms the ids and translation links that `emdash export-seed`
  * leaves out, from the database's translation groups. Without them, each language's terms
- * become separate terms and multilingual sites list them twice.
+ * become separate terms and multilingual sites list them twice. EmDash bug:
+ * https://github.com/emdash-cms/emdash/issues/5267. A group the export already links is left as
+ * it is: its anchor may differ from the database's, and a link back would make a loop.
  * @returns {number} the number of translation links added
  */
 export function linkTermTranslations(taxonomies = [], dbTerms = []) {
@@ -214,13 +216,18 @@ export function linkTermTranslations(taxonomies = [], dbTerms = []) {
   const byId = new Map(dbTerms.map((t) => [t.id, t]));
   const inSample = new Set();
   for (const tax of taxonomies) for (const term of tax.terms ?? []) inSample.add(`${tax.name}\u0000${term.slug}\u0000${term.locale ?? tax.locale ?? ''}`);
+  const rowOf = (tax, term) => byKey.get(`${tax.name}\u0000${term.slug}\u0000${term.locale ?? tax.locale ?? ''}`);
+  const linkedByExport = new Set();
+  for (const tax of taxonomies) {
+    for (const term of tax.terms ?? []) if (term.translationOf && rowOf(tax, term)?.group) linkedByExport.add(rowOf(tax, term).group);
+  }
   let linked = 0;
   for (const tax of taxonomies) {
     for (const term of tax.terms ?? []) {
       const locale = term.locale ?? tax.locale ?? null;
       term.id ??= termSeedId(tax.name, term.slug, locale);
-      const db = byKey.get(`${tax.name}\u0000${term.slug}\u0000${locale ?? ''}`);
-      if (!db || !db.group || db.group === db.id || term.translationOf) continue;
+      const db = rowOf(tax, term);
+      if (!db || !db.group || db.group === db.id || term.translationOf || linkedByExport.has(db.group)) continue;
       const source = byId.get(db.group);
       if (!source || !inSample.has(`${tax.name}\u0000${source.slug}\u0000${source.locale ?? ''}`)) continue;
       term.translationOf = termSeedId(tax.name, source.slug, source.locale);
