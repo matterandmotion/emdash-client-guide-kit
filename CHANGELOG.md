@@ -34,6 +34,11 @@ Actions.
 (`<Screen>`, `<Fields>`, Starlight's), with the line and the import to add. The build's own
 error for this was hard to read.
 
+**Sample content** (`npm run sample:export`) is ready for EmDash's fix of the term translation
+links `export-seed` leaves out ([emdash#5267](https://github.com/emdash-cms/emdash/issues/5267)):
+terms the export already links are left as they are, instead of getting a link back that would
+make the pair point at each other.
+
 **The local copy** starts on a slow first run too: when `astro dev --background` gives up after
 its fixed 30 seconds, the kit starts the server itself and waits for EmDash to answer.
 
