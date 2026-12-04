@@ -4,7 +4,10 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
-## Unreleased
+## 0.3.0
+
+Updating a guide's kit with one command, an optional deploy from GitHub Actions, and fixes from
+the example guide's report on the kit.
 
 **Updating a guide's kit** (`npm run kit -- update`, `kit/playbook/07-refresh.md`)
 - Shows what would change; `--apply` does it, on top of committed files only.
