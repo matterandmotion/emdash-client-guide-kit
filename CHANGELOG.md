@@ -20,7 +20,9 @@ the kit it was made with.
 **Deploying from GitHub Actions** (optional, `kit/templates/deploy.yml`): copied to
 `.github/workflows/`, it runs `npm run deploy` on every push to `main`, with a token that can
 deploy Workers and only read Access. Setting up Access and managing readers stay on the
-developer's machine. `kit/playbook/08-publishing.md` has the steps.
+developer's machine. `kit/playbook/08-publishing.md` has the steps. Tested from a private repo
+on GitHub's free plan, on a test account, with exactly that token: the guide deployed and every
+address asked for sign-in.
 
 **Doctor** notes an npm older than 11.21: lockfiles it writes can fail `npm ci` on GitHub
 Actions.
