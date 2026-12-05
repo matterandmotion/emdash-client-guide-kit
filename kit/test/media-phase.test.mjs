@@ -17,3 +17,8 @@ test("mediaValue matches the shape EmDash's seed engine stores", () => {
   });
   assert.equal(mediaValue({ ...item, alt: null }, {}).alt, undefined);
 });
+
+test("assetValue is the reference EmDash's seed engine stores for rich-text images", async () => {
+  const { assetValue } = await import('../lib/media-phase.mjs');
+  assert.deepEqual(assetValue({ id: 'M1', storageKey: 'a b/K.jpg' }), { _type: 'reference', _ref: 'M1', url: '/_emdash/api/media/file/a%20b/K.jpg', provider: 'local' });
+});

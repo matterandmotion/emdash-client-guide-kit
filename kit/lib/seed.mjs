@@ -91,10 +91,15 @@ export function mergeSeeds(site, sample) {
  * and returns where each one was. File paths are resolved against `baseDir` (the folder of the
  * seed file, as EmDash would).
  *
+ * The asset of a rich-text or gallery image (`{ _type: 'image', asset: { $media } }`) gets an
+ * empty reference instead of null: seeding drops gallery images without one. Those are marked
+ * `asset`, so the media phase writes a reference, as EmDash stores it there.
+ *
  * @returns {{ seed: object, media: MediaRef[], skipped: string[] }}
  *
  * @typedef {{ collection: string, entry: { id: string, slug: string | null, locale: string | null, status: string },
- *             path: (string | number)[], file: string, alt?: string, caption?: string, filename?: string }} MediaRef
+ *             path: (string | number)[], file: string, alt?: string, caption?: string, filename?: string,
+ *             asset?: true }} MediaRef
  */
 export function extractFileMedia(seed, baseDir) {
   const out = clone(seed);
@@ -113,6 +118,7 @@ export function extractFileMedia(seed, baseDir) {
     for (const entry of entries) {
       walk(entry.data, [], (parent, key, path) => {
         const ref = parent[key].$media;
+        const asset = key === 'asset' && (parent._type === 'image' || path.at(-2) === 'images');
         media.push({
           collection,
           entry: { id: entry.id, slug: entry.slug ?? null, locale: entry.locale ?? null, status: entry.status ?? 'published' },
@@ -121,8 +127,9 @@ export function extractFileMedia(seed, baseDir) {
           ...(ref.alt ? { alt: ref.alt } : {}),
           ...(ref.caption ? { caption: ref.caption } : {}),
           ...(ref.filename ? { filename: ref.filename } : {}),
+          ...(asset ? { asset: true } : {}),
         });
-        parent[key] = null;
+        parent[key] = asset ? { _type: 'reference', _ref: '' } : null;
       });
     }
   }

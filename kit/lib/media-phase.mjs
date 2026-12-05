@@ -45,6 +45,12 @@ export function mediaValue(item, ref) {
   };
 }
 
+/** The asset EmDash stores for a rich-text or gallery image, built from an uploaded media item. */
+export function assetValue(item) {
+  const url = `/_emdash/api/media/file/${item.storageKey.split('/').map(encodeURIComponent).join('/')}`;
+  return { _type: 'reference', _ref: item.id, url, provider: 'local' };
+}
+
 /**
  * @param {object} options
  * @param {(...args: string[]) => Promise<any>} options.emdash the site's CLI (kit/lib/emdash-cli.mjs)
@@ -129,7 +135,7 @@ export async function runMediaPhase({ emdash, media, workDir, log }) {
     for (const ref of refs) {
       const [field, ...rest] = ref.path;
       if (!(field in patch)) patch[field] = structuredClone(current.data?.[field] ?? null);
-      const value = mediaValue(uploaded.get(ref.file), ref);
+      const value = ref.asset ? assetValue(uploaded.get(ref.file)) : mediaValue(uploaded.get(ref.file), ref);
       if (rest.length) {
         if (patch[field] === null || typeof patch[field] !== 'object') patch[field] = typeof rest[0] === 'number' ? [] : {};
         setAt(patch[field], rest, value);

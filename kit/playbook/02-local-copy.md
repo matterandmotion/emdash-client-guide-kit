@@ -111,6 +111,8 @@ projects, for example. Seeding gives every entry and term a new ID. `sample:expo
   named. Look each one up in `sample/local-data.mjs` by taxonomy, slug and locale, and write the
   new ID.
 - **Taxonomy terms' translation links**, which `export-seed` leaves out, are restored.
+- **Images inside blocks, rich text and galleries**, which `export-seed` leaves pointing at the
+  developer's media library, go into `sample/media/` with the rest.
 
 If the content still names things that no longer exist (an arrangement saved by a custom admin
 page, say), recreate it in `sample/local-data.mjs` and say in `NOTES.md` that it's made up.

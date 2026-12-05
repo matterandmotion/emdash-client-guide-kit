@@ -93,3 +93,30 @@ test('file media in content are taken out with their place; URL media stay', () 
   assert.equal(out.settings.logo, null);
   assert.ok(seed.content.projects[0].data.hero.$media, 'the input is not changed');
 });
+
+test('rich-text and gallery images keep an empty reference and are marked asset', () => {
+  const file = (name) => ({ $media: { file: `media/${name}` } });
+  const seed = {
+    content: {
+      posts: [
+        {
+          id: 'p1',
+          data: {
+            body: [{ _type: 'image', _key: 'i1', asset: file('a.jpg'), alt: 'A' }],
+            gallery: { _type: 'gallery', images: [{ _key: 'g1', asset: file('b.jpg') }] },
+            cover: file('c.jpg'),
+          },
+        },
+      ],
+    },
+  };
+  const { seed: out, media } = extractFileMedia(seed, '/guide/sample');
+  assert.deepEqual(out.content.posts[0].data.body[0], { _type: 'image', _key: 'i1', asset: { _type: 'reference', _ref: '' }, alt: 'A' });
+  assert.deepEqual(out.content.posts[0].data.gallery.images[0].asset, { _type: 'reference', _ref: '' });
+  assert.equal(out.content.posts[0].data.cover, null);
+  assert.deepEqual(media.map((m) => [m.path.join('.'), m.asset ?? false]), [
+    ['body.0.asset', true],
+    ['gallery.images.0.asset', true],
+    ['cover', false],
+  ]);
+});

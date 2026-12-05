@@ -162,10 +162,10 @@ export function looksLikePeopleData(slug, label = '') {
 }
 
 /**
- * Reads entry and term IDs from a copy of a local EmDash database (SQLite, including D1's
- * local state), so references stored as plain IDs can be mapped. Returns null when Node has no
- * built-in SQLite. Only ever opens the copy.
- * @returns {Promise<{ entries: {collection: string, id: string, slug: string|null, locale: string|null, group: string|null}[], terms: {taxonomy: string, id: string, slug: string, locale: string|null, group: string|null}[] } | null>}
+ * Reads entry, term and media IDs from a copy of a local EmDash database (SQLite, including
+ * D1's local state), so references stored as plain IDs can be mapped. Returns null when Node has
+ * no built-in SQLite. Only ever opens the copy.
+ * @returns {Promise<{ entries: {collection: string, id: string, slug: string|null, locale: string|null, group: string|null}[], terms: {taxonomy: string, id: string, slug: string, locale: string|null, group: string|null}[], media: {id: string, storageKey: string, filename: string|null, alt: string|null, caption: string|null}[] } | null>}
  */
 export async function readDatabaseIds(file, collections) {
   let DatabaseSync;
@@ -181,6 +181,7 @@ export async function readDatabaseIds(file, collections) {
   const db = new DatabaseSync(file);
   const entries = [];
   const terms = [];
+  const media = [];
   try {
     for (const collection of collections) {
       if (!/^[a-z0-9_]+$/.test(collection)) continue;
@@ -195,10 +196,76 @@ export async function readDatabaseIds(file, collections) {
         terms.push({ taxonomy: r.name, id: r.id, slug: r.slug, locale: r.locale ?? null, group: r.grp ?? null });
       }
     } catch {}
+    try {
+      for (const r of db.prepare('SELECT id, storage_key AS storageKey, filename, alt, caption FROM media').all()) {
+        if (r.storageKey) media.push({ id: r.id, storageKey: r.storageKey, filename: r.filename ?? null, alt: r.alt ?? null, caption: r.caption ?? null });
+      }
+    } catch {}
   } finally {
     db.close();
   }
-  return { entries, terms };
+  return { entries, terms, media };
+}
+
+const text = (v) => (typeof v === 'string' && v ? v : undefined);
+
+/**
+ * Turns the images and files that `emdash export-seed` leaves as stored values back into
+ * `$media` references, so the sample carries their files. The export converts only top-level
+ * image and file fields and image sub-fields of repeaters: an image inside a blocks field, in
+ * rich text or in a gallery keeps its stored value, which names a media item that a freshly
+ * seeded local copy doesn't have, so the image would be missing there.
+ *
+ * Two stored shapes are recognised, when they name a media item of the database:
+ * - an image or file value: `{ provider, id, …, meta: { storageKey } }`
+ * - a rich-text or gallery image's asset: `{ _type: 'image', asset: { _ref, url }, alt }`
+ *
+ * @param {Record<string, object[]>} content the sample's content, changed in place
+ * @param {{ id: string, storageKey: string, filename: string | null, alt: string | null, caption: string | null }[]} mediaRows
+ * @returns {{ restored: number, unknown: number }} the values turned into `$media`, and those
+ *   that look like media but name no media item of the database (left as they are)
+ */
+export function restoreStoredMedia(content = {}, mediaRows = []) {
+  const byId = new Map(mediaRows.map((m) => [m.id, m]));
+  let restored = 0;
+  let unknown = 0;
+  const ref = (row, alt, caption) => {
+    restored++;
+    const $media = { url: `/_emdash/api/media/file/${encodeURIComponent(row.storageKey)}` };
+    if (row.filename) $media.filename = row.filename;
+    if (alt ?? row.alt) $media.alt = alt ?? row.alt;
+    if (caption ?? row.caption) $media.caption = caption ?? row.caption;
+    return { $media };
+  };
+  const isStoredValue = (v) => typeof v.provider === 'string' && typeof v.id === 'string' && Boolean(v.meta?.storageKey || v.mimeType || v.filename);
+  const restoreAsset = (image) => {
+    const asset = image?.asset;
+    if (!asset || typeof asset !== 'object' || asset.$media) return;
+    const id = text(asset._ref) ?? text(asset.id);
+    if (!id) return;
+    const row = byId.get(id);
+    if (row) image.asset = ref(row);
+    else unknown++;
+  };
+  const walk = (value) => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!value || typeof value !== 'object' || value.$media) return value;
+    if (isStoredValue(value)) {
+      const row = byId.get(value.id);
+      if (row) return ref(row, text(value.alt), text(value.caption));
+      unknown++;
+      return value;
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = walk(v);
+    if (out._type === 'image') restoreAsset(out);
+    if (out._type === 'gallery' && Array.isArray(out.images)) for (const image of out.images) if (image?._type !== 'image') restoreAsset(image);
+    return out;
+  };
+  for (const entries of Object.values(content)) {
+    for (const entry of entries ?? []) if (entry?.data) entry.data = walk(entry.data);
+  }
+  return { restored, unknown };
 }
 
 const termSeedId = (taxonomy, slug, locale) => `term:${taxonomy}:${slug}${locale ? `:${locale}` : ''}`;
