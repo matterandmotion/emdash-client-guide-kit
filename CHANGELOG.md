@@ -25,8 +25,8 @@ galleries.
 **Sample content** (`npm run sample:export`) brings along the images inside blocks, rich text
 and galleries. `emdash export-seed` turns images into files only in top-level image fields: the
 others kept pointing at the developer's media library, so the local copy showed them missing,
-and nothing said so. They now go into `sample/media/` with the rest, and images that name nothing
-in the database are reported. Tried on EmDash 1.7.0 and 1.6.0.
+and nothing said so. They now go into `sample/media/` with the rest, and images that name
+nothing in the database are reported. Tried on EmDash 1.7.0 and 1.6.0.
 
 **The local copy** says why it starts again: "Unpacking the website again for a fresh database
 (the seed changed)" instead of "Unpacking the seed changed: a fresh database". `help site` says
