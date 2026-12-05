@@ -167,3 +167,40 @@ test('a stored ID whose entry was left out keeps its old value', async () => {
   assert.equal(content.lists[0].data.items[1].project, '01DRAFT');
   assert.equal(content.lists[0].data.link, '$ref:projects:draft-ref-field', 'real references stay (and are reported as dangling)');
 });
+
+test('images that export-seed leaves as stored values become $media', async () => {
+  const { restoreStoredMedia, mediaRefs } = await import('../lib/sample.mjs');
+  const stored = (id, alt) => ({ provider: 'local', id, ...(alt ? { alt } : {}), mimeType: 'image/jpeg', filename: `${id}.jpg`, meta: { storageKey: `${id}.jpg` } });
+  const asset = (id) => ({ _type: 'reference', _ref: id, url: `/_emdash/api/media/file/${id}.jpg`, provider: 'local' });
+  const content = {
+    pages: [
+      {
+        id: 'pages:home',
+        data: {
+          hero: { $media: { url: '/_emdash/api/media/file/H.jpg', filename: 'h.jpg' } },
+          content: [
+            { _type: 'hero', image: stored('M1', 'Atrium from below') },
+            { _type: 'text', body: [{ _type: 'block', children: [] }, { _type: 'image', _key: 'i1', asset: asset('M2'), alt: 'Roof' }] },
+            { _type: 'gallery', images: [{ _type: 'image', _key: 'g1', asset: asset('M1') }, { _key: 'g2', asset: { id: 'M2' } }] },
+            { _type: 'hero', image: stored('GONE') },
+            { _type: 'cta', link: { id: 'not-media', label: 'Contact' } },
+          ],
+        },
+      },
+    ],
+  };
+  const rows = [
+    { id: 'M1', storageKey: 'M1.jpg', filename: 'atrium.jpg', alt: 'Library alt', caption: null },
+    { id: 'M2', storageKey: 'M2.jpg', filename: 'roof.jpg', alt: null, caption: 'Library caption' },
+  ];
+  assert.deepEqual(restoreStoredMedia(content, rows), { restored: 4, unknown: 1 });
+  const [hero, text, gallery, gone, cta] = content.pages[0].data.content;
+  assert.deepEqual(hero.image, { $media: { url: '/_emdash/api/media/file/M1.jpg', filename: 'atrium.jpg', alt: 'Atrium from below' } }, "the value's own alt wins");
+  assert.deepEqual(text.body[1], { _type: 'image', _key: 'i1', asset: { $media: { url: '/_emdash/api/media/file/M2.jpg', filename: 'roof.jpg', caption: 'Library caption' } }, alt: 'Roof' });
+  assert.equal(gallery.images[0].asset.$media.filename, 'atrium.jpg');
+  assert.equal(gallery.images[1].asset.$media.filename, 'roof.jpg', 'gallery images without _type too');
+  assert.equal(gone.image.id, 'GONE', 'a value naming no media item is left as it is');
+  assert.deepEqual(cta.link, { id: 'not-media', label: 'Contact' });
+  assert.deepEqual(content.pages[0].data.hero, { $media: { url: '/_emdash/api/media/file/H.jpg', filename: 'h.jpg' } });
+  assert.equal(mediaRefs({ content }).length, 5, 'step 4 now finds them');
+});
