@@ -3,9 +3,10 @@
   "about": "Every part of the EmDash admin a website guide may need to cover. `npm run coverage` adds the items that apply to a site to its coverage.json; `npm run check` makes sure each is documented or marked not applicable. `changes` say what differs between EmDash versions: describe the site's own version, as its local copy shows it.",
   "verifiedAgainst": [
     "1.3.0",
-    "1.6.0"
+    "1.6.0",
+    "1.7.0"
   ],
-  "verifiedBy": "Every screen of a running 1.3.0 and 1.6.0 admin, read-only, and the release notes of emdash and @emdash-cms/admin 1.3.1 to 1.6.0 (2026-11-30).",
+  "verifiedBy": "Every screen of a running 1.3.0, 1.6.0 and 1.7.0 admin, read-only, and the release notes of emdash and @emdash-cms/admin 1.3.1 to 1.7.0 (2026-12-05).",
   "items": [
     {
       "id": "sign-in",
@@ -42,11 +43,15 @@
       "docs": "https://docs.emdashcms.com/concepts/admin-panel/",
       "cover": [
         "The sidebar as this site has it: its collections, taxonomies, plugin pages, and the areas it hides",
-        "The dashboard's cards (drafts, media, users, content, recent activity)",
+        "The dashboard: the counts of drafts, scheduled entries, media files and users (one Overview card in 1.7 and later), Content and Recent Activity",
         "View Site, and the Staging badge when the site has one",
         "Where you are: the breadcrumb (1.6 and later) or the back buttons (before)"
       ],
       "changes": [
+        {
+          "version": "1.7.0",
+          "note": "The Dashboard puts Drafts, Scheduled, Media files and User in one Overview card. Recent Activity is the main column (without the collection column when the site has one collection), and Content moves beside it on wide screens. With more than three collections, the first two New buttons stay and the rest are in a More menu; empty collections say No entries; long lists fold behind Show N more collections."
+        },
         {
           "version": "1.6.0",
           "note": "A breadcrumb in the header (Settings › General, Media › a folder) replaces the back buttons on sub-pages, including the Media Library's Back button."
@@ -81,6 +86,12 @@
       "cover": [
         "Each kind of field the site's model uses, in the words the field tables use (kit/lib/field-kinds.mjs)",
         "How the website shows what is typed in each: formatting, line breaks, what an empty field does"
+      ],
+      "changes": [
+        {
+          "version": "1.7.0",
+          "note": "Empty Short Text fields say Enter text... (before: nothing); empty Long Text fields say Enter plain text... (before: Enter markdown content...)."
+        }
       ]
     },
     {
@@ -111,10 +122,14 @@
       "docs": "https://docs.emdashcms.com/guides/working-with-content/",
       "cover": [
         "The fields on the left, the panels on the right as this site has them (Publish, URL & language, Ownership, Bylines, Translations, Taxonomies, SEO, Revisions)",
-        "The bar at the top: Save, Publish, Preview draft and Live View",
+        "The bar at the top: Save, Publish, Preview draft and Live View, and Show comments (1.7 and later)",
         "Making room to write: Hide settings (1.6 and later)"
       ],
       "changes": [
+        {
+          "version": "1.7.0",
+          "note": "Show comments, a speech-bubble button before Hide settings, opens the editorial comments beside the entry and shows how many are open. Each field's label row has a Comment on <field> button. Cmd/Ctrl+S saves (before, it opened the browser's Save Page dialog)."
+        },
         {
           "version": "1.6.0",
           "note": "Hide settings / Show settings at the end of the editor bar (on narrow screens it replaces the Settings button). Distraction-free mode and its shortcut are gone."
@@ -230,6 +245,12 @@
         "The bar signed-in people see at the bottom of the website, and closing it",
         "Edit mode: saved drafts on the real pages, and going from a page to its entry in the admin",
         "When to use it: checking a draft where a collection has no Preview draft"
+      ],
+      "changes": [
+        {
+          "version": "1.7.0",
+          "note": "In Edit mode, each part of a page shows a badge with its open editorial comments, and a comment button to read them, reply, resolve and start a thread. The toolbar wraps on narrow screens instead of running off them."
+        }
       ]
     },
     {
@@ -288,6 +309,10 @@
       ],
       "changes": [
         {
+          "version": "1.7.0",
+          "note": "Each version's dot and changes take the colour of the person who made it, from their generated avatar."
+        },
+        {
           "version": "1.5.0",
           "note": "Autosave no longer replaces versions saved with Save, and each version names everyone who edited it."
         }
@@ -304,8 +329,34 @@
       ],
       "changes": [
         {
+          "version": "1.7.0",
+          "note": "With co-editing, the editor bar shows each person's profile picture or generated avatar (before: initials), and their caret and name flag take that avatar's colour. Someone else's edit lock doesn't stop you commenting."
+        },
+        {
           "version": "1.5.0",
           "note": "Co-editing arrived (site config coEditing, off by default; discovery's profile says coEditing)."
+        }
+      ]
+    },
+    {
+      "id": "editorial-comments",
+      "title": "Comments for colleagues",
+      "area": "Getting started",
+      "since": "1.7.0",
+      "docs": "https://docs.emdashcms.com/guides/working-with-content/#comment-on-an-entry",
+      "cover": [
+        "Comments on the whole entry, and on one field (Comment on <field>, at the end of its label)",
+        "In rich text fields: on selected text (Comment in the formatting toolbar, or ⌘⌥M / Ctrl+Alt+M) and on images and other blocks (Comment in the block's menu). Not on text inside the blocks of a blocks field",
+        "The comment button in the editor bar (Show comments): the threads beside the entry, and how many are open",
+        "Replying, mentioning someone with @ (they get an email when the site sends email), resolving and reopening",
+        "Who may: Contributors and up comment; Editors and up resolve, reopen and delete any thread; whoever started a thread can resolve and reopen it",
+        "In the website's Edit mode: the badge with each part's open threads, and its comment button",
+        "That visitors never see them, unlike comments from visitors"
+      ],
+      "changes": [
+        {
+          "version": "1.7.0",
+          "note": "New: editorial comments, threads that staff leave on an entry, a field, a block or selected text, in the editor and in the website's Edit mode. Text and block comments work only in rich text fields."
         }
       ]
     },
@@ -386,6 +437,10 @@
         "Create Menu, adding content and custom links, ordering and nesting items"
       ],
       "changes": [
+        {
+          "version": "1.7.0",
+          "note": "Add Content lists only entries in the menu's language; entries without a translation in it don't appear."
+        },
         {
           "version": "1.5.0",
           "note": "Deleting an item also deletes the items under it; items left behind by earlier deletes reappear at the top level after upgrading."
@@ -535,6 +590,10 @@
       ],
       "changes": [
         {
+          "version": "1.7.0",
+          "note": "Two permissions for editorial comments: Contributors and up comment, Editors and up resolve, reopen and delete any thread. Generated avatars changed once: everyone without a profile picture has a new one after the upgrade."
+        },
+        {
           "version": "1.5.0",
           "note": "A user opens by clicking their name. Editors lose General, Social Links and SEO settings."
         },
@@ -593,6 +652,12 @@
       "cover": [
         "The Plugins page: what each plugin adds to the admin and the website",
         "Who installs and updates them"
+      ],
+      "changes": [
+        {
+          "version": "1.7.0",
+          "note": "Editors still see the Plugins page and the registry, but no longer the buttons to enable, disable, update, configure, uninstall or install a plugin (they always failed for Editors)."
+        }
       ]
     },
     {
@@ -602,6 +667,12 @@
       "cover": [
         "What Content Types, Byline Schema, Import, Settings › API Tokens, Transfer and Media usage tracking are for",
         "That changing them can break the site: leave them to the developers, or hide them (Settings › Sidebars, 1.5 and later)"
+      ],
+      "changes": [
+        {
+          "version": "1.7.0",
+          "note": "Content Types: the field dialog's length limits are Minimum characters and Maximum characters (before: Min Length and Max Length), and the page says Drag to set the default order in the sidebar (the order for everyone; a personal order in Settings › Sidebars comes first)."
+        }
       ]
     },
     {

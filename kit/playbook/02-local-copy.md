@@ -111,6 +111,8 @@ projects, for example. Seeding gives every entry and term a new ID. `sample:expo
   named. Look each one up in `sample/local-data.mjs` by taxonomy, slug and locale, and write the
   new ID.
 - **Taxonomy terms' translation links**, which `export-seed` leaves out, are restored.
+- **Images inside blocks, rich text and galleries**, which `export-seed` leaves pointing at the
+  developer's media library, go into `sample/media/` with the rest.
 
 If the content still names things that no longer exist (an arrangement saved by a custom admin
 page, say), recreate it in `sample/local-data.mjs` and say in `NOTES.md` that it's made up.
@@ -134,7 +136,8 @@ missing, or remove the entry and whatever links to it. Then run `npm run site` a
 `sample/local-data.mjs` adds what a seed can't hold. It runs once after each fresh seeding,
 against the local copy only. It's the place for:
 - **a draft change** on an entry, for screenshots of drafts
-- **comments**
+- **comments** from visitors, and editorial comments on entries (EmDash 1.7 and later; the
+  template shows how)
 - **plugin data**
 
 Start from `kit/templates/local-data.mjs`. People in it are always made up. Never add data by

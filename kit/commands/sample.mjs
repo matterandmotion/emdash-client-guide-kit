@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { binOf } from '../lib/emdash-cli.mjs';
 import { PATHS, isServing, prepareSnapshot, safeEnv, siteUrl, startServer, stopServer, waitUntilFree } from '../lib/local-site.mjs';
-import { contentOnly, danglingRefs, linkTermTranslations, looksLikePeopleData, mediaRefs, personalData, pickContent, readDatabaseIds, restoreDroppedIds, reviewHints, rewriteStoredIds, safeFilename, storageKeyOf } from '../lib/sample.mjs';
+import { contentOnly, danglingRefs, linkTermTranslations, looksLikePeopleData, mediaRefs, personalData, pickContent, readDatabaseIds, restoreDroppedIds, restoreStoredMedia, reviewHints, rewriteStoredIds, safeFilename, storageKeyOf } from '../lib/sample.mjs';
 import { checkRepo, resolveCommit } from '../lib/site-repo.mjs';
 
 export const summary = "export: sample/seed.json from a copy of a local database (npm run sample:export).";
@@ -39,7 +39,9 @@ Options:
   --keep-drafts      keep unpublished entries too (default: published only)
 
 Media files are found in the website repo's local folders by their storage key, or, for sites
-on Cloudflare R2, by briefly running the local copy on a copy of .wrangler/state.
+on Cloudflare R2, by briefly running the local copy on a copy of .wrangler/state. Images inside
+blocks, rich text and galleries come along too (export-seed leaves those pointing at the
+database's media items).
 Check the review list at the end: anything personal must come out of sample/seed.json.`;
 
 const log = (line) => console.log(line);
@@ -100,7 +102,7 @@ function findByName(folders, keys, depth = 5) {
 /** Downloads media files by key from a short-lived local copy running on a copy of .wrangler/state. */
 async function fetchFromWranglerState({ repo, commit, port, keys, into }) {
   log(`Running the local copy on a copy of the website's .wrangler/state to fetch ${keys.length} media files`);
-  await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh copy for the dev data', log });
+  await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh copy of the website for the dev data', log });
   cpSync(join(repo, '.wrangler', 'state'), join(PATHS.site, '.wrangler', 'state'), { recursive: true });
   const url = siteUrl(port);
   const found = new Map();
@@ -117,7 +119,7 @@ async function fetchFromWranglerState({ repo, commit, port, keys, into }) {
     stopServer();
     await waitUntilFree(port).catch(() => {});
     // throw the copied dev data away; npm run site starts from a fresh database
-    await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh database (dev data removed)', log });
+    await prepareSnapshot({ repo, commit, port, fresh: true, why: 'the website again for a fresh database (dev data removed)', log });
   }
   return found;
 }
@@ -229,6 +231,9 @@ export async function run(args) {
   const picked = pickContent(sample.content ?? {}, { keepDrafts: values['keep-drafts'], limit });
   sample.content = picked.content;
   const putBack = restoreDroppedIds(sample.content, stored.original);
+  // images inside blocks, rich text and galleries, which export-seed leaves as stored values
+  // naming the database's media items: as $media, step 4 brings their files along
+  const storedMedia = ids ? restoreStoredMedia(sample.content, ids.media) : { restored: 0, unknown: 0 };
   const dangling = danglingRefs(sample.content);
   const idsFile = join(ROOT, 'sample', 'ids.json');
   rmSync(idsFile, { force: true });
@@ -304,7 +309,9 @@ export async function run(args) {
   const external = refs.length - localRefs.length;
   if (external) log(`  ${external} media references point at other sites; EmDash downloads them when seeding`);
   if (dangling.length) log(`  warning: ${dangling.length} references point at entries that aren't in the sample: ${dangling.slice(0, 3).join('; ')}`);
-  if (!ids) log('  note: this Node has no built-in SQLite, so term translations and stored IDs were not restored (Node 22.13 or newer has it)');
+  if (!ids) log('  note: this Node has no built-in SQLite, so term translations, stored IDs and images inside blocks and rich text were not restored (Node 22.13 or newer has it)');
+  if (storedMedia.restored) log(`  carried over ${storedMedia.restored} images and files inside blocks, rich text and galleries (export-seed leaves those out)`);
+  if (storedMedia.unknown) log(`  warning: ${storedMedia.unknown} images name media items the database doesn't have; they won't show in the local copy`);
   if (linked) log(`  linked ${linked} translated taxonomy terms (export-seed leaves those links out)`);
   if (stored.rewritten) log(`  ${stored.rewritten - putBack} entry IDs stored in content now point at the seeded entries${putBack ? `; ${putBack} name entries left out (drafts…) and keep their old ID, as on the live site` : ''}`);
   if (Object.keys(stored.termRefs).length) log(`  ${Object.keys(stored.termRefs).length} term IDs stored in content can't be mapped by seeding: see sample/ids.json, and fix them in sample/local-data.mjs`);

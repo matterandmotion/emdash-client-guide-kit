@@ -22,7 +22,7 @@ start (the default)
   Makes sure the local copy of the website is running at http://localhost:<site.port>, and
   starts or rebuilds it when needed:
   1. unpacks the website repo at site.ref into .local-site/site (git archive: the repo itself
-     is only read), when the commit changed;
+     is only read), when the commit changed; a new commit starts a fresh database;
   2. installs its dependencies with its own package manager, when they changed;
   3. writes the local seed: the website's seed file, with the guide's sample/seed.json (if any)
      supplying the content; a changed seed resets the copy's database;
@@ -97,10 +97,10 @@ async function start({ reset = false } = {}) {
 
   const freshDb = reset || Boolean(state.dbSeed && !ready);
   const why = reset
-    ? 'reset: a fresh database'
+    ? 'the website again for a fresh database (reset)'
     : state.dbSeed === local.fingerprint
-      ? 'the last setup did not finish: a fresh database'
-      : 'the seed changed: a fresh database';
+      ? 'the website again for a fresh database (the last setup did not finish)'
+      : 'the website again for a fresh database (the seed changed)';
   state = await prepareSnapshot({ repo, commit, port, fresh: freshDb, why, log });
   if ((await isServing(url)) || existsSync(PATHS.pid)) {
     log('Stopping the running local copy');
