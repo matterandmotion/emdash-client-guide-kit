@@ -4,6 +4,41 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
+## 0.4.0
+
+Checked against EmDash 1.7.0, and sample content keeps the images inside blocks, rich text and
+galleries.
+
+**EmDash 1.7.0** (`kit/checklist/emdash-admin.json`):
+- A new item, **Comments for colleagues** (`editorial-comments`, from 1.7.0): editorial comments
+  on an entry, a field, a block or selected text; Show comments in the editor bar; replies,
+  mentions and resolving, and who may; the badges in the website's Edit mode. Comments on text
+  and blocks work only in rich text fields, not inside the blocks of a blocks field.
+- 1.7.0 notes on the Dashboard (one Overview card), the editor (Show comments, a comment button
+  on each field, Cmd/Ctrl+S), the Short and Long Text placeholders, Edit mode, the colours of
+  co-editors and of Revisions, the menu picker's language, Editors and plugins, the new
+  permissions, and the Content Types field dialog.
+- Tried on the public example site upgraded to 1.7.0: `site`, `discover`, `admin-map`, `shots`,
+  `sample:export` and `check` work unchanged.
+- The local-data template shows how to add editorial comments for screenshots.
+
+**Sample content** (`npm run sample:export`) brings along the images inside blocks, rich text
+and galleries. `emdash export-seed` turns images into files only in top-level image fields: the
+others kept pointing at the developer's media library, so the local copy showed them missing,
+and nothing said so. They now go into `sample/media/` with the rest, and images that name
+nothing in the database are reported. Tried on EmDash 1.7.0 and 1.6.0.
+
+**The local copy** says why it starts again: "Unpacking the website again for a fresh database
+(the seed changed)" instead of "Unpacking the seed changed: a fresh database". `help site` says
+that a new website commit also starts a fresh database.
+
+**Updating a guide**
+- If `sample/seed.json` came from `sample:export` and the website has images in blocks, rich
+  text or galleries, run `npm run sample:export` again with the same `--database`, then
+  `npm run site`: those images were missing from the local copy, and from screenshots of it.
+- Once the website runs EmDash 1.7 or later, `npm run coverage` adds **Comments for
+  colleagues**: document it, or mark it not applicable with a reason.
+
 ## 0.3.0
 
 Updating a guide's kit with one command, an optional deploy from GitHub Actions, and fixes from
