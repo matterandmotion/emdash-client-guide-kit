@@ -134,7 +134,8 @@ missing, or remove the entry and whatever links to it. Then run `npm run site` a
 `sample/local-data.mjs` adds what a seed can't hold. It runs once after each fresh seeding,
 against the local copy only. It's the place for:
 - **a draft change** on an entry, for screenshots of drafts
-- **comments**
+- **comments** from visitors, and editorial comments on entries (EmDash 1.7 and later; the
+  template shows how)
 - **plugin data**
 
 Start from `kit/templates/local-data.mjs`. People in it are always made up. Never add data by

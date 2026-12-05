@@ -49,4 +49,13 @@ export default async function addLocalData({ url, token, emdash, log, ids }) {
     await emdash('content', 'update', 'projects', entry.id, '--rev', current._rev, '--draft', '--data', JSON.stringify({ title: `${current.data.title} (draft)` }));
     log(`  a draft change on ${entry.slug ?? entry.id}`);
   }
+
+  // Editorial comments (EmDash 1.7 and later), for screenshots of a review: a thread on a field
+  // and a reply, from the local copy's own user. An anchor is { type: 'entry' } or
+  // { type: 'field', field: '<field slug>' }.
+  // if (entry) {
+  //   const thread = await api('POST', `/content/projects/${entry.id}/threads`, { anchor: { type: 'field', field: 'title' }, body: 'Should the title name the city?' });
+  //   await api('POST', `/content/projects/${entry.id}/threads/${thread.id}/comments`, { body: 'Yes, it does now.' });
+  //   log(`  a comment thread on ${entry.slug ?? entry.id}`);
+  // }
 }
