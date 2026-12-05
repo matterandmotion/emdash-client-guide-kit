@@ -12,7 +12,7 @@ site to upgrade.
 **Status:** an early version (0.x). See [CHANGELOG.md](CHANGELOG.md) for what each version
 does.
 
-- **Checked against EmDash 1.3 and 1.6,** on sites using SQLite and Cloudflare D1/R2 in dev.
+- **Checked against EmDash 1.3, 1.6 and 1.7,** on sites using SQLite and Cloudflare D1/R2 in dev.
   Newer versions usually work; the guide always describes what the site's own admin shows.
 - **Tested on Linux with Node 24.** macOS and Windows aren't tested yet.
 

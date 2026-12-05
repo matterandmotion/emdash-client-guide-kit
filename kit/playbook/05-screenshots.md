@@ -50,10 +50,10 @@ EmDash version and website commit it came from. After renaming or removing a sho
   starts with it off.
 - **The sign-in page,** with `signedOut: true, path: '/_emdash/admin'`.
 - **The whole admin sidebar:** the default window cuts it off before its last links. In EmDash
-  1.6, `height: 920` shows it down to **Settings**.
+  1.6 and 1.7, `height: 920` shows it down to **Settings**.
 - **A part of the editor by `selector`:** add `grow: true, block: 'center'` so the editor's
   sticky bar stays out of the picture.
-- **One block of an entry,** in EmDash 1.6: `selector: "[data-block-key='<key>']"` with
+- **One block of an entry,** in EmDash 1.6 and 1.7: `selector: "[data-block-key='<key>']"` with
   `grow: true, block: 'center'`, where `<key>` is the block's `_key` in the entry's content (in
   `sample/seed.json`). Expand it first with `actions`. `row` reaches only a collection's own
   lists; for a row of a list inside a block, expand the row and capture the block.

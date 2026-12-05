@@ -100,7 +100,7 @@ function findByName(folders, keys, depth = 5) {
 /** Downloads media files by key from a short-lived local copy running on a copy of .wrangler/state. */
 async function fetchFromWranglerState({ repo, commit, port, keys, into }) {
   log(`Running the local copy on a copy of the website's .wrangler/state to fetch ${keys.length} media files`);
-  await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh copy for the dev data', log });
+  await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh copy of the website for the dev data', log });
   cpSync(join(repo, '.wrangler', 'state'), join(PATHS.site, '.wrangler', 'state'), { recursive: true });
   const url = siteUrl(port);
   const found = new Map();
@@ -117,7 +117,7 @@ async function fetchFromWranglerState({ repo, commit, port, keys, into }) {
     stopServer();
     await waitUntilFree(port).catch(() => {});
     // throw the copied dev data away; npm run site starts from a fresh database
-    await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh database (dev data removed)', log });
+    await prepareSnapshot({ repo, commit, port, fresh: true, why: 'the website again for a fresh database (dev data removed)', log });
   }
   return found;
 }
