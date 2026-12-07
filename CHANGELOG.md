@@ -4,6 +4,29 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
+## 0.4.1
+
+Fixes from the example guide's refresh to EmDash 1.7, written by GLM 5.3 Flash in opencode.
+
+**Comments for colleagues** (`kit/checklist/emdash-admin.json`): the checklist now says plainly
+that comments on selected text, images and blocks work only in the entry's own rich text fields.
+In a rich text field inside a block of a blocks field, such as a Text block's Body, only the
+whole entry and its fields take comments. The agent read the old wording as the opposite.
+
+**The local copy** (`npm run site`): when `astro dev` exits before it's ready, which can happen
+right after a reset stops the old server, the kit tries once more a few seconds later. If it
+fails again, the message ends with the last lines of the dev server's log, where the cause is
+(before, only astro's "exited before becoming ready").
+
+**Screenshots** (`npm run shots`):
+- A failed action names its step, for example `action 3 of 4, ["click","text=Enter"]`, and says
+  what to check. Actions and `selector` crops give up after 10 seconds, not 30.
+- `kit/playbook/05-screenshots.md`: things that load the first time they're opened can need 3 to
+  4 seconds; a block's menu opens from its **⋯** button (`[aria-label='Hero actions']`); move a
+  list's highlight to the item the article names; try new clicks in a throwaway
+  `shots/probe.mjs`; and in EmDash 1.7, click the editor's title (`['click', 'h1']`) so focus
+  left in a field doesn't show its comment button.
+
 ## 0.4.0
 
 Checked against EmDash 1.7.0, and sample content keeps the images inside blocks, rich text and

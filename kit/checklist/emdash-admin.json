@@ -346,7 +346,7 @@
       "docs": "https://docs.emdashcms.com/guides/working-with-content/#comment-on-an-entry",
       "cover": [
         "Comments on the whole entry, and on one field (Comment on <field>, at the end of its label)",
-        "In rich text fields: on selected text (Comment in the formatting toolbar, or ⌘⌥M / Ctrl+Alt+M) and on images and other blocks (Comment in the block's menu). Not on text inside the blocks of a blocks field",
+        "In the entry's own rich text fields: on selected text (Comment in the formatting toolbar, or ⌘⌥M / Ctrl+Alt+M) and on images and other blocks (Comment in the block's menu). Not in a rich text field inside a block of a blocks field (such as a block's Body): there, only the whole entry and its fields take comments",
         "The comment button in the editor bar (Show comments): the threads beside the entry, and how many are open",
         "Replying, mentioning someone with @ (they get an email when the site sends email), resolving and reopening",
         "Who may: Contributors and up comment; Editors and up resolve, reopen and delete any thread; whoever started a thread can resolve and reopen it",
@@ -356,7 +356,7 @@
       "changes": [
         {
           "version": "1.7.0",
-          "note": "New: editorial comments, threads that staff leave on an entry, a field, a block or selected text, in the editor and in the website's Edit mode. Text and block comments work only in rich text fields."
+          "note": "New: editorial comments, threads that staff leave on an entry, a field, a block or selected text, in the editor and in the website's Edit mode. Text and block comments work only in the entry's own rich text fields, not in rich text inside a block of a blocks field."
         }
       ]
     },

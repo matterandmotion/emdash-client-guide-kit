@@ -73,6 +73,26 @@ Times show in the website's time zone (UTC if it has none), and animations are s
 const SCREENS = join(ROOT, 'src', 'assets', 'screens');
 const RECORD = join(SCREENS, 'screens.json');
 const MAX_WIDTH = 1600;
+const ACTION_TIMEOUT = 10_000;
+
+/** Which step of a shot's actions failed, and why, in words an agent can act on. */
+export function actionError(index, count, action, err) {
+  const first = String(err?.message ?? err).split('\n')[0];
+  const why = /Timeout \d+ms exceeded/.test(first)
+    ? `nothing on the page matched ${JSON.stringify(action[1])} within ${ACTION_TIMEOUT / 1000} s, or it stayed hidden or covered. Check the selector on the page, or add a wait step before it`
+    : first;
+  return `action ${index + 1} of ${count}, ${JSON.stringify(action)}: ${why}`;
+}
+
+const noMatch = (selector) => `selector: nothing on the page matched ${JSON.stringify(selector)} within ${ACTION_TIMEOUT / 1000} s. Check it on the page, or wait for it first (wait: '<selector>')`;
+
+/** Waits for a shot's `selector`, and says so plainly when nothing on the page matches it. */
+async function findSelector(page, selector) {
+  if (!selector) return;
+  await page.locator(selector).first().waitFor({ state: 'attached', timeout: ACTION_TIMEOUT }).catch(() => {
+    throw new KitError(noMatch(selector));
+  });
+}
 
 /** The screenshots in `dir`, as names: "pages/pricing" for pages/pricing.webp. */
 function imagesIn(dir, prefix = '') {
@@ -277,25 +297,33 @@ export async function run(args) {
   }
 
   async function act(page, actions = []) {
-    for (const [op, a, b] of actions) {
-      if (op === 'click') await page.locator(a).first().click();
-      else if (op === 'hover') await page.locator(a).first().hover();
-      else if (op === 'press') await page.keyboard.press(a);
-      else if (op === 'scroll') await page.locator(a).first().scrollIntoViewIfNeeded();
-      else if (op === 'select') await page.locator(a).first().selectOption(b);
-      else if (op === 'select-label') await page.locator(a).first().selectOption({ label: b });
-      else if (op === 'top') await page.evaluate(() => scrollTo(0, 0));
-      else if (op === 'to') {
-        await page.locator(a).first().evaluate((el, offset) => {
-          // the nearest ancestor that scrolls (the admin scrolls inside its main area), or the window
-          let box = el.parentElement;
-          while (box && !(box.scrollHeight > box.clientHeight && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-          if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
-          else scrollTo(0, el.getBoundingClientRect().top + scrollY - offset);
-        }, b ?? 80);
+    for (const [i, action] of actions.entries()) {
+      const [op, a, b] = action;
+      // an action on something that isn't there fails after ACTION_TIMEOUT, not Playwright's 30 s
+      const timeout = ACTION_TIMEOUT;
+      try {
+        if (op === 'click') await page.locator(a).first().click({ timeout });
+        else if (op === 'hover') await page.locator(a).first().hover({ timeout });
+        else if (op === 'press') await page.keyboard.press(a);
+        else if (op === 'scroll') await page.locator(a).first().scrollIntoViewIfNeeded({ timeout });
+        else if (op === 'select') await page.locator(a).first().selectOption(b, { timeout });
+        else if (op === 'select-label') await page.locator(a).first().selectOption({ label: b }, { timeout });
+        else if (op === 'top') await page.evaluate(() => scrollTo(0, 0));
+        else if (op === 'to') {
+          await page.locator(a).first().evaluate((el, offset) => {
+            // the nearest ancestor that scrolls (the admin scrolls inside its main area), or the window
+            let box = el.parentElement;
+            while (box && !(box.scrollHeight > box.clientHeight && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+            if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
+            else scrollTo(0, el.getBoundingClientRect().top + scrollY - offset);
+          }, b ?? 80, { timeout });
+        }
+        else if (op === 'wait') await page.waitForTimeout(a);
+        else throw new KitError(`unknown action ${op}`);
+      } catch (err) {
+        if (err instanceof KitError) throw err;
+        throw new KitError(actionError(i, actions.length, action, err));
       }
-      else if (op === 'wait') await page.waitForTimeout(a);
-      else throw new KitError(`unknown action ${op}`);
       await page.waitForTimeout(250);
     }
     // the pointer stays where the last click left it, and its hover style would show in the
@@ -320,7 +348,7 @@ export async function run(args) {
             el.scrollIntoView({ block });
             const b = el.getBoundingClientRect();
             return { x: b.left, y: b.top, r: b.right, b: b.bottom };
-          }, arg[1]).catch(() => ({ error: `nothing matches ${arg[0]}` }))
+          }, arg[1], { timeout: ACTION_TIMEOUT }).catch(() => ({ error: noMatch(arg[0]) }))
         : await page.evaluate(rectFn, arg);
       if (r.error) throw new KitError(r.error);
       if (r.b + pad <= height - 4 || height === 4000) break;
@@ -352,6 +380,7 @@ export async function run(args) {
       await page.waitForTimeout(800);
       if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });
       await act(page, shot.actions);
+      await findSelector(page, shot.selector);
       let image;
       // a part of the page: the site's fixed header and floating bars would cover it
       if (shot.selector) await page.locator(shot.selector).first().evaluate(hideFloatingAround).catch(() => {});
@@ -388,6 +417,7 @@ export async function run(args) {
       if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });
       await page.waitForTimeout(900);
       await act(page, shot.actions);
+      await findSelector(page, shot.selector);
       const image = shot.selector ? await page.locator(shot.selector).first().screenshot() : await page.screenshot();
       await page.close();
       return image;
@@ -420,6 +450,7 @@ export async function run(args) {
       await page.waitForTimeout(1500);
     }
     await act(page, shot.actions);
+    await findSelector(page, shot.selector);
     await page.evaluate(visibleImages);
 
     let image;
