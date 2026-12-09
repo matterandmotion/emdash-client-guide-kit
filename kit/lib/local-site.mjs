@@ -49,9 +49,12 @@ const UNSAFE_ENV = /^(CLOUDFLARE_|CF_|EMDASH_|DATABASE_URL$|NODE_ENV$)/;
  * The environment the local copy runs in: no Cloudflare credentials, no EmDash or database
  * settings from this shell, and an empty config folder, so Wrangler finds no saved login.
  * `forInstall` keeps the normal config folder, which package managers read registry settings from.
+ * The server runs in UTC, as hosted servers do: dates the website's pages print come out as they
+ * do live, not in the developer's own time zone, which screenshots would otherwise give away.
  */
 export function safeEnv({ forInstall = false } = {}) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !UNSAFE_ENV.test(k)));
+  env.TZ = 'UTC';
   env.WRANGLER_SEND_METRICS = 'false';
   env.ASTRO_TELEMETRY_DISABLED = '1';
   if (!forInstall) {

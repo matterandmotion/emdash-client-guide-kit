@@ -22,12 +22,13 @@ test("finds the website's public domains in its config files", () => {
 
 test('the local copy runs without Cloudflare, EmDash or database settings from the shell', () => {
   const saved = { ...process.env };
-  Object.assign(process.env, { CLOUDFLARE_API_TOKEN: 't', CF_ACCOUNT_ID: 'a', EMDASH_TOKEN: 'e', DATABASE_URL: 'file:prod.db', NODE_ENV: 'production', KEEP_ME: '1' });
+  Object.assign(process.env, { CLOUDFLARE_API_TOKEN: 't', CF_ACCOUNT_ID: 'a', EMDASH_TOKEN: 'e', DATABASE_URL: 'file:prod.db', NODE_ENV: 'production', KEEP_ME: '1', TZ: 'Asia/Tokyo' });
   try {
     const env = safeEnv({ forInstall: true });
     for (const k of ['CLOUDFLARE_API_TOKEN', 'CF_ACCOUNT_ID', 'EMDASH_TOKEN', 'DATABASE_URL', 'NODE_ENV']) assert.equal(env[k], undefined, k);
     assert.equal(env.KEEP_ME, '1');
     assert.equal(env.WRANGLER_SEND_METRICS, 'false');
+    assert.equal(env.TZ, 'UTC', "the website's pages print dates in UTC, not the developer's zone");
   } finally {
     process.env = saved;
   }

@@ -13,12 +13,13 @@ export const summary = "Record every admin screen's headings, buttons, tabs and 
 export const usage = `Usage: npm run kit -- admin-map [--entry <collection>/<slug or id>[/<locale>]]
 
 Visits every screen of the local copy's admin, read-only: each sidebar entry, every settings
-page, the areas the site hides, a list, an entry's editor and a media file's details. Writes
-what each shows (headings, buttons, tabs, labels) to .local-site/admin-map.json, and prints a
-short version. Use it to write the admin's labels exactly as this site's EmDash version shows
+page, the areas the site hides, each collection's list and one of its entries' editor, and a
+media file's details, and the bar above every screen with its account menu. Writes what each
+shows (headings, buttons, tabs, labels) to .local-site/admin-map.json, and prints a short
+version. Use it to write the admin's labels exactly as this site's EmDash version shows
 them. The file holds content titles, so it stays in .local-site/ and is never committed.
 
---entry  the entry whose editor to record (default: the first entry of the first collection)`;
+--entry  only this entry's list and editor (default: the first entry of each collection)`;
 
 /** What a screen shows: runs in the page. */
 function snapshot() {
@@ -68,8 +69,14 @@ export async function run(args) {
   await page.goto(`${site}/_emdash/api/setup/dev-bypass?redirect=/_emdash/admin`, { timeout: 120_000 });
   await page.waitForURL(/\/_emdash\/admin/, { timeout: 120_000 });
   await page.waitForTimeout(2500);
-  const welcome = page.locator('[role=dialog]:has-text("Welcome to EmDash") button:has-text("Get Started")');
-  if (await welcome.count()) await welcome.first().click();
+  const welcome = page.locator('[role=dialog]:has-text("Welcome to EmDash")');
+  if (await welcome.count()) {
+    await welcome.locator('button:has-text("Get Started")').first().click().catch(() => {});
+    // EmDash saves the dismissal with a request: let it finish before such requests are
+    // blocked, or the dialog comes back on every screen
+    await welcome.first().waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {});
+    await page.waitForLoadState('networkidle').catch(() => {});
+  }
   // read-only from here on, and only this machine
   await context.route('**/*', (route) => {
     const request = route.request();
@@ -82,6 +89,11 @@ export async function run(args) {
     await page.waitForLoadState('networkidle').catch(() => {});
     await page.waitForFunction(() => !/Loading configuration|Loading\.\.\.|Loading…/.test(document.body.innerText), null, { timeout: 30_000 }).catch(() => {});
     await page.waitForTimeout(1000);
+    // if the welcome dialog still shows, close it without saving, so it isn't mapped as the screen
+    if (await welcome.first().isVisible().catch(() => false)) {
+      await page.keyboard.press('Escape');
+      await welcome.first().waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
   };
   const visit = async (path) => {
     try {
@@ -114,10 +126,31 @@ export async function run(args) {
   for (const area of ['comments', 'menus', 'widgets', 'sections', 'bylines', 'redirects', 'media', 'calendar']) paths.add(`/_emdash/admin/${area}`);
   for (const path of [...paths].sort()) if (!map.screens[path]) map.screens[path] = await visit(path);
 
-  // a list and an entry's editor
+  // the bar above every screen, and the account menu, where people who aren't Admins find their
+  // own settings (the sidebar shows Settings to Admins only)
+  await visit('/_emdash/admin');
+  map.header = await page.evaluate(() => {
+    const bar = document.querySelector('header');
+    const names = [...(bar?.querySelectorAll('button, a') ?? [])].map((e) => (e.getAttribute('aria-label') || e.innerText || '').replace(/\s+/g, ' ').trim());
+    return [...new Set(names.filter(Boolean))];
+  });
+  const account = page.locator('header button:has-text("Dev Admin")').first();
+  if (await account.count()) {
+    await account.click().catch(() => {});
+    await page.waitForTimeout(600);
+    // EmDash 1.7 opens it as a popover (role=dialog) holding links and buttons
+    map.accountMenu = await page.evaluate(() => {
+      const box = [...document.querySelectorAll('[role=menu], [role=dialog]')].filter((e) => !/Welcome to EmDash/.test(e.innerText ?? '')).at(-1);
+      const items = [...(box?.querySelectorAll('a, button, [role=menuitem]') ?? [])].map((e) => (e.innerText ?? '').replace(/\s+/g, ' ').trim());
+      return [...new Set(items.filter(Boolean))];
+    });
+    await page.keyboard.press('Escape');
+  }
+
+  // each collection's list and one entry's editor (its panels differ from collection to collection)
   const collections = Object.keys((await getJson(`${site}/_emdash/api/manifest`, { token })).collections ?? {});
-  const [collection, slug, locale] = values.entry ? values.entry.split('/') : [collections[0]];
-  if (collection) {
+  const targets = values.entry ? [values.entry.split('/')] : collections.map((c) => [c]);
+  for (const [collection, slug, locale] of targets) {
     map.screens[`list: ${collection}`] = await visit(`/_emdash/admin/content/${collection}`);
     const list = await getJson(`${site}/_emdash/api/content/${collection}?limit=100${locale ? `&locale=${locale}` : ''}`, { token });
     const item = (list.items ?? []).find((i) => !slug || i.slug === slug || i.id === slug);
@@ -143,6 +176,8 @@ export async function run(args) {
   console.log(`EmDash ${map.emdash}: ${Object.keys(map.screens).length} screens`);
   console.log(`Sidebar: ${map.nav.map((n) => n.text).join(' · ')}`);
   console.log(`Settings: ${map.settings.map((s) => s.text).join(' · ')}`);
+  if (map.accountMenu?.length) console.log(`Account menu: ${map.accountMenu.join(' · ')}`);
+  console.log("This is the Admin's view: other roles see less (kit/playbook/03-plan.md#what-each-role-sees).");
   console.log(`Wrote ${relative(ROOT, file)} (headings, buttons, tabs and labels of each screen). It isn't committed.`);
   return 0;
 }

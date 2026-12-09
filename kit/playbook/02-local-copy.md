@@ -54,7 +54,9 @@ Screenshots need content, and the client should recognise their own site in them
 
 1. **The website's seed has content.** Check after the first start: open the admin and look
    at the lists. If the pages look like the real site, you're done. Most starter seeds have
-   little or no content.
+   little or no content. When the developer says the seed is the content (a site that isn't
+   live yet, say), skip `sample:export`, and add what the screenshots need in
+   `sample/local-data.mjs` ([below](#data-a-seed-cant-hold-and-drafts)).
 2. **The developer's local database has it.** This is the usual case.
 
    ```bash
@@ -134,10 +136,12 @@ missing, or remove the entry and whatever links to it. Then run `npm run site` a
 ## Data a seed can't hold, and drafts
 
 `sample/local-data.mjs` adds what a seed can't hold. It runs once after each fresh seeding,
-against the local copy only. It's the place for:
+against the local copy only, so after changing it, run `npm run site -- reset`. It's the place
+for:
 - **a draft change** on an entry, for screenshots of drafts
 - **comments** from visitors, and editorial comments on entries (EmDash 1.7 and later; the
   template shows how)
+- **bylines**, and who owns an entry, so the Ownership panel and the author filter show a name
 - **plugin data**
 
 Start from `kit/templates/local-data.mjs`. People in it are always made up. Never add data by
@@ -148,3 +152,7 @@ site's own database (see above).
 
 Seeded entries carry the date the local copy was seeded, not the live site's dates. Mention it
 in the guide's "About the screenshots" note when dates show in screenshots.
+
+The local copy runs in UTC, as hosted servers do, so the dates the website prints come out as
+they do live, and not in your own time zone. The admin shows times in the website's time zone
+in screenshots.

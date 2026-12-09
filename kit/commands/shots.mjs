@@ -375,7 +375,12 @@ export async function run(args) {
       }
       const page = await (shot.signedIn ? admin : visitor).newPage();
       await page.setViewportSize({ width, height });
-      await page.goto(site + (shot.path ?? '/'), { waitUntil: 'networkidle', timeout: 120_000 });
+      await page.goto(site + (shot.path ?? '/'), { waitUntil: 'load', timeout: 120_000 });
+      // The first signed-in page can keep the dev server busy for minutes, compiling thousands
+      // of small modules (the toolbar's icons in EmDash 1.7). Once they're compiled, the same
+      // page loads in seconds: load it again rather than wait on a cold cache.
+      const idle = await page.waitForLoadState('networkidle', { timeout: 60_000 }).then(() => true, () => false);
+      if (!idle) await page.reload({ waitUntil: 'networkidle', timeout: 120_000 });
       await page.evaluate(loadWholePage);
       await page.waitForTimeout(800);
       if (shot.wait) await page.waitForSelector(shot.wait, { timeout: 60_000 });

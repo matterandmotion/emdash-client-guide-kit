@@ -5,6 +5,7 @@
 export const KIND_WORDS = {
   string: 'Short text',
   text: 'Text',
+  // EmDash's admin calls a plain multi-line text field ("type": "text") richText: not formatted
   richText: 'Text',
   portableText: 'Rich text',
   number: 'Number',
