@@ -59,6 +59,18 @@ EmDash version and website commit it came from. After renaming or removing a sho
   lists; for a row of a list inside a block, expand the row and capture the block.
 - **Menus and dialogs**, with `actions`, for example
   `[['click', "button:has-text('Dev Admin')"], ['wait', 800]]`.
+  - Something that loads the first time it's opened can take 3 to 4 seconds, such as EmDash
+    1.7's comment threads in the website's Edit mode. Wait for it (`['wait', 4000]`) and look
+    at the shot.
+  - A block's menu in the editor: click its **⋯** button, `[aria-label='<Block> actions']`
+    (for example `Hero actions`). In EmDash 1.7 the drag handle opens the same menu, hanging
+    from the left.
+  - In a list with a highlighted item (a search, a menu), readers take the highlight for the
+    choice. Move it to the item the article names, for example with `['press', 'ArrowDown']`.
+  - To work out the clicks for a screen you haven't shot before, try them in a throwaway list
+    (`shots/probe.mjs`) and look at the pictures. Then delete the list and
+    `src/assets/screens/probe/`. Selectors by visible text or by a button's label
+    (`text=Show comments`, `[aria-label='Show comments']`) keep working best across versions.
 - **Show the state the article describes.**
   - For a draft: the sample keeps only published entries, so make a draft change on one entry
     in `sample/local-data.mjs` (see the template).
@@ -83,6 +95,10 @@ button, or the confirmation dialog before it's confirmed, and describe the resul
   `wait: '<a selector for what should show>'`, or an `['wait', 1500]` step
 - no sliver of the part above or beside it shows at an edge. Set a smaller `pad` (`0` for none),
   or capture an element inside the part
+- no button shows that only focus brings out. The kit moves the pointer away after the actions,
+  but focus stays where the last click left it. In EmDash 1.7 a field's comment button shows
+  while focus is inside the field, for example over **Collapse all** after **Expand all**. End
+  with `['click', 'h1']`, the entry's title in the editor's bar, to move focus out of the fields
 - **nothing private is in it**
 
 Be most careful with these screens. Crop them to what the article needs, or leave them out:

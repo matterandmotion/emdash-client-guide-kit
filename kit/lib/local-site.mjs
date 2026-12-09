@@ -176,12 +176,22 @@ export async function startServer(port) {
   const astro = binOf(PATHS.site, 'astro');
   let started = false;
   if (supportsBackground(astro, env)) {
-    const result = spawnSync(process.execPath, [astro.file, 'dev', '--background', '--port', String(port)], { cwd: PATHS.site, env, encoding: 'utf8' });
-    const output = (result.stderr || result.stdout).trim();
-    started = result.status === 0;
-    // astro gives a background server 30 seconds, which a first start (dependencies to
-    // optimise, a fresh database) can need more than: then start it ourselves, without a limit
-    if (!started && !/failed to start within/.test(output)) throw new KitError(`astro dev didn't start:\n${output.split('\n').slice(-15).join('\n')}`);
+    // Right after a stop, the old server's processes can still be letting go, and the new one
+    // exits before it's ready; a second try a few seconds later starts it.
+    for (let attempt = 1; !started; attempt++) {
+      const result = spawnSync(process.execPath, [astro.file, 'dev', '--background', '--port', String(port)], { cwd: PATHS.site, env, encoding: 'utf8' });
+      const output = (result.stderr || result.stdout).trim();
+      started = result.status === 0;
+      // astro gives a background server 30 seconds, which a first start (dependencies to
+      // optimise, a fresh database) can need more than: then start it ourselves, without a limit
+      if (started || /failed to start within/.test(output)) break;
+      if (attempt === 1) {
+        await new Promise((r) => setTimeout(r, 3000));
+        continue;
+      }
+      const tail = devLogTail();
+      throw new KitError(`astro dev didn't start, twice:\n${output.split('\n').slice(-15).join('\n')}${tail ? `\nThe end of its log (.local-site/site/.astro/dev.log):\n${tail}` : ''}`);
+    }
   }
   if (!started) {
     const log = openSync(PATHS.devLog, 'w');
@@ -289,6 +299,17 @@ export async function devSignIn(url) {
     if (cause) throw new KitError(`${err.message}\nEmDash's dev log says (applying the seed happens here):\n${cause}`);
     throw err;
   }
+}
+
+/** The last lines of astro's background dev log, without stack traces: why the server stopped. */
+export function devLogTail(lines = 8, file = join(PATHS.site, '.astro', 'dev.log')) {
+  if (!existsSync(file)) return '';
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() && !/^\s+at /.test(line) && !/^\s*(Location|Stack trace):\s*$/.test(line) && !/node_modules\//.test(line))
+    .slice(-lines)
+    .map((l) => `  ${l.trim()}`)
+    .join('\n');
 }
 
 /** The error lines at the end of the local copy's dev server log, if any. */

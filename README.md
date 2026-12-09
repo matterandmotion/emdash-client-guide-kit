@@ -65,13 +65,22 @@ node ../kit-new/kit/bin/kit.mjs update --guide . --from ../kit-new           # t
 ## An example
 
 [emdash-client-guide-example](https://github.com/matterandmotion/emdash-client-guide-example) is
-a complete guide made with the kit: 43 articles with field tables and 57 screenshots, for
-EmDash's marketing starter. GLM 5.4 in opencode wrote it from `AGENTS.md`; Claude reviewed and
-finished it. Its website is
+a complete guide made with the kit: 44 articles with field tables and 59 screenshots, for
+EmDash's marketing starter on EmDash 1.7. Its website is
 [emdash-client-guide-example-site](https://github.com/matterandmotion/emdash-client-guide-example-site).
 
 **Read it live:** https://emdash-guide-example.matterandmotion.studio (public, because it's an
 example; a client's guide stays behind access control).
+
+### Tested with
+
+Each run followed `AGENTS.md` from a developer's brief, and Claude reviewed and finished the
+result. Each agent's report on the kit led to fixes in the next version.
+
+| Agent | Kit | What it did | What the kit changed after it |
+| --- | --- | --- | --- |
+| opencode with GLM 5.4 | 0.1.0 to 0.2.0 | Wrote the example for EmDash 1.6: 43 articles, 57 screenshots | 0.2.0 and 0.3.0: screenshots in the site's time zone, cleaner crops, a check for missing imports, more screenshot options |
+| opencode with GLM 5.3 Flash | 0.4.0 | Refreshed it for EmDash 1.7 in one run: a new article on comments, 10 articles updated, every screenshot retaken | 0.4.1: clearer notes on comments, a retry when the local copy doesn't start, screenshot errors that name the failing step |
 
 ## What the kit does
 
