@@ -4,6 +4,56 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
+## 0.5.0
+
+Fixes from two new example guides on EmDash 1.7.1: EmDash's blog starter, written by Gemini 4
+Neon High in Google's Antigravity CLI, and its portfolio starter, written by Claude Sonnet 5.5
+in Claude Code. Reviews of both found most of their mistakes in what each role can see: the
+local copy signs in as an Admin, and the agents described the Admin's admin.
+
+**What each role sees** (`kit/playbook/03-plan.md`): a new section with EmDash 1.7's sidebar
+for each role, where people who aren't Admins find their own settings (the account menu), the
+editor panels and toolbar that depend on the role, and where to check this in the installed
+EmDash (`rbac.ts`, and the admin's sources in its source maps). Playbook 05 asks captions to
+say when a shot shows something only Admins see.
+
+**The local copy runs in UTC**, as hosted servers do. Dates the website's pages print came out
+in the developer's own time zone, so website screenshots of a blog gave it away. The admin's
+times in screenshots were already in the website's time zone.
+
+**Screenshots** (`npm run shots`):
+- A website shot whose page keeps the dev server busy for more than a minute loads it again.
+  On a first start, EmDash 1.7's toolbar icons kept the first signed-in shot past its 2-minute
+  limit; once compiled, the page loads in seconds.
+- `kit/playbook/05-screenshots.md`: role selectors for tabs and icon buttons, since a `text=`
+  click can miss and the shot is still taken; menus that open upward from a crop; collapsed
+  panels; EmDash's autosave after typing, which shots block ("Failed to fetch"); hover lost
+  when the window is resized; `pad` and `main` in admin crops; a panel's top border; the
+  website's fixed header.
+
+**`admin-map`** maps each collection's list and one of its entries (before, only the first
+collection's), and records the bar above every screen and the account menu. It no longer
+records EmDash's welcome dialog in place of a screen: the dismissal now finishes before the
+command blocks requests that change things.
+
+**Check** names an article whose frontmatter has an unquoted value with a colon in it
+(`description: The hero: headline and buttons`), with the line and the fix, before building.
+The build's own error named neither.
+
+**Playbook and templates**
+- 02: a short path when the seed is the content; `sample/local-data.mjs` runs once per fresh
+  database, so a change to it needs `npm run site -- reset`.
+- 03: `richText` in `model.json` is EmDash's name for a plain multi-line text field; and admin
+  areas a site doesn't use but readers still see get a mention in one place.
+- `kit/templates/local-data.mjs`: an owner for seeded entries, a byline credited on an entry,
+  and comments from visitors.
+- The checklist's 1.7.0 Dashboard note: Scheduled shows only while something is scheduled, and
+  Users only to Admins.
+
+**Updating a guide**
+- Retake website screenshots that show dates: they now come out in UTC.
+- Check what the guide says each role can do against 03's new section.
+
 ## 0.4.1
 
 Fixes from the example guide's refresh to EmDash 1.7, written by GLM 5.3 Flash in opencode.

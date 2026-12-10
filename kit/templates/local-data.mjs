@@ -1,7 +1,7 @@
 /**
  * An example of sample/local-data.mjs: data a seed can't hold, added to the LOCAL copy of the
  * website after each fresh seeding. Copy it to sample/local-data.mjs and change it;
- * `npm run site` runs it once per fresh database.
+ * `npm run site` runs it once per fresh database, so after a change, run `npm run site -- reset`.
  *
  * It receives:
  *   url     the local copy's address (http://localhost:<port>): the only address to use
@@ -19,10 +19,11 @@
  */
 export default async function addLocalData({ url, token, emdash, log, ids }) {
   // EmDash's API, with the admin token
-  const api = async (method, path, body) => {
+  // (auth: false for what a visitor may do, such as leaving a comment)
+  const api = async (method, path, body, { auth = true } = {}) => {
     const response = await fetch(`${url}/_emdash/api${path}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-EmDash-Request': '1' },
+      headers: { ...(auth ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json', 'X-EmDash-Request': '1' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const json = await response.json().catch(() => null);
@@ -57,5 +58,22 @@ export default async function addLocalData({ url, token, emdash, log, ids }) {
   //   const thread = await api('POST', `/content/projects/${entry.id}/threads`, { anchor: { type: 'field', field: 'title' }, body: 'Should the title name the city?' });
   //   await api('POST', `/content/projects/${entry.id}/threads/${thread.id}/comments`, { body: 'Yes, it does now.' });
   //   log(`  a comment thread on ${entry.slug ?? entry.id}`);
+  // }
+
+  // An owner for seeded entries, which have none: the Ownership panel and the list's author
+  // filter then show the local copy's own user instead of "Unassigned".
+  // const me = await api('GET', '/auth/me');
+  // for (const item of list.items ?? []) await api('PUT', `/content/projects/${item.id}`, { authorId: me.id });
+
+  // A made-up byline, credited on an entry, with a role label
+  // const byline = await api('POST', '/admin/bylines', { slug: 'jane-example', displayName: 'Jane Example' });
+  // if (entry) await api('PUT', `/content/projects/${entry.id}`, { bylines: [{ bylineId: byline.id, roleLabel: 'Photography' }] });
+
+  // Comments from visitors, on a collection that has comments on: sent as a visitor would, then
+  // one approved, so the website shows it and the Comments screen has one in each tab
+  // if (entry) {
+  //   const comment = await api('POST', `/comments/projects/${entry.id}`, { authorName: 'Jane Example', authorEmail: 'jane@example.com', body: 'Lovely work.' }, { auth: false });
+  //   await api('PUT', `/admin/comments/${comment.id}/status`, { status: 'approved' });
+  //   await api('POST', `/comments/projects/${entry.id}`, { authorName: 'Sam Example', authorEmail: 'sam@example.com', body: 'Is this open to visitors?' }, { auth: false });
   // }
 }

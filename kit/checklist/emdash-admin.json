@@ -50,7 +50,7 @@
       "changes": [
         {
           "version": "1.7.0",
-          "note": "The Dashboard puts Drafts, Scheduled, Media files and User in one Overview card. Recent Activity is the main column (without the collection column when the site has one collection), and Content moves beside it on wide screens. With more than three collections, the first two New buttons stay and the rest are in a More menu; empty collections say No entries; long lists fold behind Show N more collections."
+          "note": "The Dashboard puts Drafts, Media files and Users in one Overview card, with Scheduled only while something is scheduled and Users only for Admins (each in the singular when it's 1: Draft, User). Recent Activity is the main column (without the collection column when the site has one collection), and Content moves beside it on wide screens. With more than three collections, the first two New buttons stay and the rest are in a More menu; empty collections say No entries; long lists fold behind Show N more collections."
         },
         {
           "version": "1.6.0",

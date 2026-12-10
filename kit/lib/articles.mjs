@@ -53,6 +53,25 @@ export function componentsWithoutImport(text) {
   return [...missing.values()];
 }
 
+/**
+ * Frontmatter values YAML can't read, as [{ line, key }]: an unquoted value with ": " in it,
+ * such as `description: The hero: headline and buttons`. The build's own error for this names
+ * neither the article nor the fix.
+ */
+export function unquotedColons(text) {
+  const match = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
+  if (!match) return [];
+  const out = [];
+  match[1].split('\n').forEach((raw, i) => {
+    const m = raw.match(/^\s*(?:-\s+)?([\w-]+):\s+(.*)$/);
+    if (!m) return;
+    const value = m[2].trim();
+    if (/^['"[{|>&*!]/.test(value)) return;
+    if (/:\s/.test(value) || value.endsWith(':')) out.push({ line: i + 2, key: m[1] });
+  });
+  return out;
+}
+
 /** Every .mdx article under `dir`, relative to `root`. */
 export function mdxArticles(dir, root) {
   const out = [];
@@ -74,7 +93,11 @@ export function mdxArticles(dir, root) {
 export function articleProblems(root) {
   const problems = [];
   for (const rel of mdxArticles(join(root, 'src', 'content', 'docs'), root)) {
-    for (const { name, line, fix } of componentsWithoutImport(readFileSync(join(root, rel), 'utf8'))) {
+    const text = readFileSync(join(root, rel), 'utf8');
+    for (const { line, key } of unquotedColons(text)) {
+      problems.push(`${rel}:${line} has a colon in its ${key}, which YAML can't read: put the value in double quotes, e.g. ${key}: "…"`);
+    }
+    for (const { name, line, fix } of componentsWithoutImport(text)) {
       problems.push(`${rel}:${line} uses <${name}> without importing it${fix ? `. Add near the top, after the frontmatter: ${fix}` : ''}`);
     }
   }

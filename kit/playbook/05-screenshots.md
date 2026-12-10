@@ -52,7 +52,12 @@ EmDash version and website commit it came from. After renaming or removing a sho
 - **The whole admin sidebar:** the default window cuts it off before its last links. In EmDash
   1.6 and 1.7, `height: 920` shows it down to **Settings**.
 - **A part of the editor by `selector`:** add `grow: true, block: 'center'` so the editor's
-  sticky bar stays out of the picture.
+  sticky bar stays out of the picture. In the admin, `pad` applies only with `grow`. `main` is
+  the admin's scrolling area, so `selector: 'main'` stops at the window's height: make the
+  window taller instead.
+- **A panel** can show its own top border along the top edge; `pad: -1` trims it.
+- **The website's fixed header:** a `selector` hides fixed bars around the part it crops, so
+  crop to the header itself (`selector: '.site-header'`), or take a short window.
 - **One block of an entry,** in EmDash 1.6 and 1.7: `selector: "[data-block-key='<key>']"` with
   `grow: true, block: 'center'`, where `<key>` is the block's `_key` in the entry's content (in
   `sample/seed.json`). Expand it first with `actions`. `row` reaches only a collection's own
@@ -71,11 +76,30 @@ EmDash version and website commit it came from. After renaming or removing a sho
     (`shots/probe.mjs`) and look at the pictures. Then delete the list and
     `src/assets/screens/probe/`. Selectors by visible text or by a button's label
     (`text=Show comments`, `[aria-label='Show comments']`) keep working best across versions.
+  - A `text=` click can land on a label that does nothing, and the shot is still taken. For
+    tabs use `[role='tab']:has-text('404 Errors')`; for a button with an icon,
+    `role=button[name="Schedule" s]`.
+  - A menu that opens upward from a `selector` crop is cut off: take the window, or crop to an
+    element that holds both.
+  - A collapsed panel (such as Revisions) needs a click on its heading before `panel:` can
+    show its content.
+  - Typing (`press`, a `/` in rich text) starts EmDash's autosave two seconds later. Shots
+    block the save, and EmDash then shows "Failed to fetch" at the top. Keep the wait after the
+    last key under 1.5 seconds.
+  - Something that shows only while the pointer is over it (a row's handle and **⋯**) is lost
+    when the kit resizes the window for `grow`, `field` or `fields`. Describe it in words, or
+    take the window.
 - **Show the state the article describes.**
   - For a draft: the sample keeps only published entries, so make a draft change on one entry
     in `sample/local-data.mjs` (see the template).
   - For an empty field: pick an entry where it's empty.
   - If no entry can show it, describe it in words instead of faking it.
+
+## Whose view
+
+The local copy signs in as an Admin, so every admin shot is the Admin's view. When a shot shows
+something readers with other roles don't see (Settings in the sidebar, the Ownership panel),
+say so in its caption or the text around it ([03](03-plan.md#what-each-role-sees)).
 
 ## What can't be shown
 

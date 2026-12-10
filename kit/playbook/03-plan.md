@@ -12,7 +12,9 @@ npm run kit -- admin-map        # → .local-site/admin-map.json: every admin sc
 
 - **`model.json`**: every collection, block type and field, with the admin's labels, kinds,
   whether each is required, per language or shared, choices, list rows, and links.
-  `<Fields>` tables are built from it.
+  `<Fields>` tables are built from it. EmDash calls a plain multi-line text field
+  (`"type": "text"` in a seed) `richText`: it isn't formatted text. Formatted text is
+  `portableText`. `<Fields>` words them "Text" and "Rich text".
 - **`profile.json`**:
   - the EmDash version and website commit
   - languages and sign-in
@@ -47,6 +49,35 @@ website repo (only read it):
 Write what you learn that the code doesn't make obvious into `NOTES.md`, with the file it came
 from. The next agent, or you after a refresh, will need it.
 
+## What each role sees
+
+The local copy signs you in as an Admin, so `admin-map` and every screenshot show the Admin's
+view. Most readers have other roles, and EmDash shows them less. Before writing what a role can
+do or where it finds something, check it in the installed EmDash:
+- the permissions: `.local-site/site/node_modules/@emdash-cms/auth/src/rbac.ts`
+- what the admin shows each role: its sources are in the source maps,
+  `.local-site/site/node_modules/@emdash-cms/admin/dist/*.js.map` (`sourcesContent`). Look for
+  the sidebar's `minRole` and conditions such as `role >= ROLE_EDITOR`.
+
+In EmDash 1.7:
+- **The sidebar.** Contributors and Authors see the Dashboard, the Calendar, the collections and
+  Media. Editors also see Comments, Menus, Widgets, Sections, Bylines and the taxonomies. Only
+  Admins see Redirects, Content Types, Byline Schema, Users, Plugins, Import and Settings.
+- **Their own settings** (passkeys, Sidebars, the admin's language): through their name at the
+  top right, the account menu: **Security Settings**, **Settings**, **Log out**.
+- **The editor.** The Bylines panel is for Editors and up. The Ownership panel shows only to
+  Admins. Editors and up change the publication date, once the entry is published.
+- **The website's toolbar** and its Edit mode: Authors and up, not Contributors.
+- **The Dashboard's Overview** shows Users only to Admins, and Scheduled only while something
+  is scheduled.
+- **Contributors** save drafts of their own entries, pick existing categories or tags for them,
+  and upload files. They can't edit a file's details, publish, or move anything to the trash.
+- A screen that isn't in a role's sidebar can still open by its address when the role may read
+  it (Editors can view Redirects that way).
+
+Write which role each step is for, and say in a screenshot's caption when it shows something
+only Admins see.
+
 ## What the guide must cover
 
 ```bash
@@ -69,6 +100,10 @@ Each item ends up either `documented` (with the page that covers it) or `not-app
 `deferred` with a reason. A reason is something a reviewer can check: "Comments are hidden in
 this admin (admin.hiddenNavItems)", "The site has no menus: the navigation is fixed in the
 code".
+
+An area the site doesn't use can still show in the readers' sidebar (Comments, Widgets or
+Sections, for Editors). Mark it not applicable, and also name it in one place the readers will
+find, such as a Help article, so an entry nobody explained doesn't puzzle them.
 
 ## Plan the articles
 
