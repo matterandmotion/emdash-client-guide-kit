@@ -4,7 +4,8 @@
   "verifiedAgainst": [
     "1.3.0",
     "1.6.0",
-    "1.7.0"
+    "1.7.0",
+    "1.8.0"
   ],
   "verifiedBy": "Every screen of a running 1.3.0, 1.6.0 and 1.7.0 admin, read-only, and the release notes of emdash and @emdash-cms/admin 1.3.1 to 1.7.0 (2026-12-05).",
   "items": [
@@ -85,7 +86,8 @@
       "docs": "https://docs.emdashcms.com/reference/field-types/",
       "cover": [
         "Each kind of field the site's model uses, in the words the field tables use (kit/lib/field-kinds.mjs)",
-        "How the website shows what is typed in each: formatting, line breaks, what an empty field does"
+        "How the website shows what is typed in each: formatting, line breaks, what an empty field does",
+        "A second image for dark mode (Dark mode variant), where a field offers one (the field tables say), and when the site shows it"
       ],
       "changes": [
         {
@@ -155,6 +157,10 @@
       ],
       "changes": [
         {
+          "version": "1.8.0",
+          "note": "Images can have a dark mode variant when the field offers one (the field tables say): Add dark mode variant in the image's settings picks a second image the site shows in dark mode."
+        },
+        {
           "version": "1.4.0",
           "note": "The empty caption line under images and videos is hidden; Add caption adds one (in the image toolbar, among a video's corner buttons)."
         }
@@ -188,6 +194,12 @@
       "cover": [
         "Add Item, reordering rows by their handle, removing a row",
         "Limits on how many rows a list takes (the field tables say)"
+      ],
+      "changes": [
+        {
+          "version": "1.8.0",
+          "note": "An image in a row can have a dark mode variant when the field offers one (the field tables say): Add dark mode variant, as image fields already had."
+        }
       ]
     },
     {
@@ -434,9 +446,14 @@
       },
       "docs": "https://docs.emdashcms.com/guides/menus/",
       "cover": [
-        "Create Menu, adding content and custom links, ordering and nesting items"
+        "Create Menu, adding items (entries and custom links; from 1.8 also categories, listing pages and headings), ordering and nesting them, editing and deleting an item",
+        "What this site's menus do with each kind of item, for example a heading without a link"
       ],
       "changes": [
+        {
+          "version": "1.8.0",
+          "note": "A new menu editor. Add items (before: Add Content and Add Custom Link) opens one dialog: choose a source (each collection, each taxonomy, Listing pages for a collection's All … page, Custom link, or Heading: an item without a link), search, tick several and add them at once, at the Top level or inside an item (Add to). Each item's ⋯ menu has Edit, Add item inside, Move up, Move down, Indent, Outdent and Delete; items can also be dragged by their handle, or picked up with Space and moved with the arrow keys. Edit menu item has Label, Link (search the site or type an address; Use the page turns a typed address that matches a page into a link to that page), Open in new tab and CSS classes, and no Parent field. A row says In trash or Not found when what it links to is gone. On the Menus list, a menu's ⋯ menu holds Delete."
+        },
         {
           "version": "1.7.0",
           "note": "Add Content lists only entries in the menu's language; entries without a translation in it don't appear."
@@ -550,6 +567,10 @@
         "The 404 Errors tab"
       ],
       "changes": [
+        {
+          "version": "1.8.0",
+          "note": "When the site's configuration sets notFoundLog: false, the 404 Errors tab says 404 logging is turned off: new 404s aren't recorded, and paths logged before stay in the list."
+        },
         {
           "version": "1.5.0",
           "note": "The destination and group show under the source; clicking the source opens it; Edit and Delete are in the … menu; groups can be filtered."
@@ -665,10 +686,14 @@
       "title": "Areas for the site's developers",
       "area": "Help",
       "cover": [
-        "What Content Types, Byline Schema, Import, Settings › API Tokens, Transfer and Media usage tracking are for",
+        "What Content Types, Byline Schema, Import, Settings › API Tokens, Transfer, Media usage tracking and Cache (1.8 and later) are for",
         "That changing them can break the site: leave them to the developers, or hide them (Settings › Sidebars, 1.5 and later)"
       ],
       "changes": [
+        {
+          "version": "1.8.0",
+          "note": "Settings › Cache (Admins only) has Refresh all pages and Refresh a path, for changes made outside EmDash; saving content in EmDash already refreshes the pages it changes."
+        },
         {
           "version": "1.7.0",
           "note": "Content Types: the field dialog's length limits are Minimum characters and Maximum characters (before: Min Length and Max Length), and the page says Drag to set the default order in the sidebar (the order for everyone; a personal order in Settings › Sidebars comes first)."

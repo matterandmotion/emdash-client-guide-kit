@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractFileMedia, mergeSeeds } from '../lib/seed.mjs';
+import { PENDING_MEDIA, extractFileMedia, mergeSeeds } from '../lib/seed.mjs';
 
 const site = {
   version: '1',
@@ -78,8 +78,9 @@ test('file media in content are taken out with their place; URL media stay', () 
     settings: { logo: { $media: { file: 'media/logo.svg' } } },
   };
   const { seed: out, media, skipped } = extractFileMedia(seed, '/guide/sample');
-  assert.equal(out.content.projects[0].data.hero, null);
-  assert.equal(out.content.projects[0].data.gallery[0].image, null);
+  // a required image can't be null from EmDash 1.8: a stand-in until the media phase writes the file
+  assert.deepEqual(out.content.projects[0].data.hero, PENDING_MEDIA);
+  assert.deepEqual(out.content.projects[0].data.gallery[0].image, PENDING_MEDIA);
   assert.equal(out.content.projects[0].data.gallery[0].caption, 'One');
   assert.deepEqual(out.content.projects[0].data.remote, { $media: { url: 'https://example.com/x.jpg' } });
   assert.deepEqual(
@@ -113,7 +114,7 @@ test('rich-text and gallery images keep an empty reference and are marked asset'
   const { seed: out, media } = extractFileMedia(seed, '/guide/sample');
   assert.deepEqual(out.content.posts[0].data.body[0], { _type: 'image', _key: 'i1', asset: { _type: 'reference', _ref: '' }, alt: 'A' });
   assert.deepEqual(out.content.posts[0].data.gallery.images[0].asset, { _type: 'reference', _ref: '' });
-  assert.equal(out.content.posts[0].data.cover, null);
+  assert.deepEqual(out.content.posts[0].data.cover, PENDING_MEDIA);
   assert.deepEqual(media.map((m) => [m.path.join('.'), m.asset ?? false]), [
     ['body.0.asset', true],
     ['gallery.images.0.asset', true],

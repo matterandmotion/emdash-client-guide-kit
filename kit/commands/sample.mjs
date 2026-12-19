@@ -24,8 +24,9 @@ rebuilds the local copy with it.
 Options:
   --database <file>  the local database to copy, relative to the website repo or absolute.
                      Without it, the kit only lists the ones it finds (SQLite files, and D1's
-                     local state in .wrangler/) and changes nothing: ask the developer which
-                     one to use, and whether it holds data copied from the live site.
+                     local state in .wrangler/ or .cloudflare/) and changes nothing: ask the
+                     developer which one to use, and whether it holds data copied from the
+                     live site.
   --skip <a,b>       leave these collections out
   --include <a,b>    keep collections the kit leaves out because their name looks like
                      people's data (submissions, forms, orders, customers, messages, bookings…),
@@ -39,13 +40,17 @@ Options:
   --keep-drafts      keep unpublished entries too (default: published only)
 
 Media files are found in the website repo's local folders by their storage key, or, for sites
-on Cloudflare R2, by briefly running the local copy on a copy of .wrangler/state. Images inside
-blocks, rich text and galleries come along too (export-seed leaves those pointing at the
-database's media items).
+on Cloudflare R2, by briefly running the local copy on a copy of their local state
+(.wrangler/state, or .cloudflare/state for sites with cloudflare.config.ts). Images inside
+blocks, rich text and galleries come along too (before EmDash 1.7.1, export-seed left those
+pointing at the database's media items).
 Check the review list at the end: anything personal must come out of sample/seed.json.`;
 
 const log = (line) => console.log(line);
 const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
+
+/** Where Cloudflare's local dev keeps D1 and R2 data: Wrangler's folder, and the Cloudflare CLI's (cloudflare.config.ts). */
+const DEV_STATE_DIRS = ['.wrangler/state', '.cloudflare/state'];
 
 /** Local databases in the website repo, newest first. */
 function databaseCandidates(repo) {
@@ -60,7 +65,7 @@ function databaseCandidates(repo) {
       if (s.isFile()) found.push({ file, rel: relative(repo, file), size: s.size, mtime: s.mtime });
     }
   };
-  add('.wrangler/state/v3/d1/miniflare-D1DatabaseObject', (n) => n.endsWith('.sqlite') && n !== 'metadata.sqlite');
+  for (const state of DEV_STATE_DIRS) add(`${state}/v3/d1/miniflare-D1DatabaseObject`, (n) => n.endsWith('.sqlite') && n !== 'metadata.sqlite');
   for (const dir of ['.', '.emdash', 'data']) add(dir, (n) => /\.(db|sqlite)$/.test(n));
   return found.sort((a, b) => b.mtime - a.mtime);
 }
@@ -73,7 +78,7 @@ function ignoredFolders(repo) {
   } catch {
     return [];
   }
-  const skip = /^(node_modules|\.wrangler|dist|\.astro|\.git|\.local-site|\.next|\.cache|\.vercel|\.netlify)\/$/;
+  const skip = /^(node_modules|\.wrangler|\.cloudflare|dist|\.astro|\.git|\.local-site|\.next|\.cache|\.vercel|\.netlify)\/$/;
   return out.split('\n').filter((l) => l.endsWith('/') && !skip.test(l)).map((l) => join(repo, l));
 }
 
@@ -99,11 +104,11 @@ function findByName(folders, keys, depth = 5) {
   return found;
 }
 
-/** Downloads media files by key from a short-lived local copy running on a copy of .wrangler/state. */
-async function fetchFromWranglerState({ repo, commit, port, keys, into }) {
-  log(`Running the local copy on a copy of the website's .wrangler/state to fetch ${keys.length} media files`);
+/** Downloads media files by key from a short-lived local copy running on a copy of the website's dev state. */
+async function fetchFromDevState({ repo, commit, port, keys, into, states }) {
+  log(`Running the local copy on a copy of the website's ${states.join(' and ')} to fetch ${keys.length} media files`);
   await prepareSnapshot({ repo, commit, port, fresh: true, why: 'a fresh copy of the website for the dev data', log });
-  cpSync(join(repo, '.wrangler', 'state'), join(PATHS.site, '.wrangler', 'state'), { recursive: true });
+  for (const state of states) cpSync(join(repo, state), join(PATHS.site, state), { recursive: true });
   const url = siteUrl(port);
   const found = new Map();
   try {
@@ -245,9 +250,10 @@ export async function run(args) {
   const folders = [...(values.uploads ? [resolve(repo, values.uploads)] : []), ...ignoredFolders(repo)];
   const found = findByName(folders, keys);
   const missing = keys.filter((k) => !found.has(k));
-  if (missing.length && existsSync(join(repo, '.wrangler', 'state'))) {
+  const states = DEV_STATE_DIRS.filter((state) => existsSync(join(repo, state)));
+  if (missing.length && states.length) {
     if (await isServing(siteUrl(port))) log('The local copy is running; it will be stopped (start it again with npm run site afterwards).');
-    const fetched = await fetchFromWranglerState({ repo, commit, port, keys: missing, into: join(work, 'media') });
+    const fetched = await fetchFromDevState({ repo, commit, port, keys: missing, into: join(work, 'media'), states });
     for (const [k, v] of fetched) found.set(k, v);
   }
   const stillMissing = keys.filter((k) => !found.has(k));

@@ -31,6 +31,7 @@ type Field = {
   fields?: Field[];
   blockTypes?: string[];
   target?: string;
+  darkVariant?: boolean;
 };
 
 interface Props {
@@ -109,6 +110,7 @@ function detail(f: Field) {
   else if (f.minItems) bits.push(`At least ${f.minItems} ${f.kind === 'repeater' ? 'rows' : 'items'}.`);
   if (f.target) bits.push(`Links to ${model.collections[f.target]?.label ?? f.target}.`);
   if (f.blockTypes?.length) bits.push(`Blocks: ${f.blockTypes.map((b) => model.blockTypes?.[b]?.label ?? b).join(', ')}.`);
+  if (f.darkVariant) bits.push(f.kind === 'portableText' ? 'Its images can have a dark mode variant: a second image for dark mode.' : 'Can have a dark mode variant: a second image for dark mode.');
   return bits.join(' ');
 }
 ---
