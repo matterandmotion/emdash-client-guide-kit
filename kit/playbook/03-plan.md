@@ -8,6 +8,7 @@ articles that covers everything `coverage.json` asks for.
 ```bash
 npm run discover                # → src/data/site/model.json and profile.json
 npm run kit -- admin-map        # → .local-site/admin-map.json: every admin screen's labels
+npm run kit -- roles            # → .local-site/roles.json: what each role doesn't have
 ```
 
 - **`model.json`**: every collection, block type and field, with the admin's labels, kinds,
@@ -51,39 +52,65 @@ from. The next agent, or you after a refresh, will need it.
 
 ## What each role sees
 
-The local copy signs you in as an Admin, so `admin-map` and every screenshot show the Admin's
-view. Most readers have other roles, and EmDash shows them less. Before writing what a role can
-do or where it finds something, check it in the installed EmDash:
-- the permissions: `.local-site/site/node_modules/@emdash-cms/auth/src/rbac.ts`
-- what the admin shows each role: its sources are in the source maps,
-  `.local-site/site/node_modules/@emdash-cms/admin/dist/*.js.map` (`sourcesContent`). Look for
-  the sidebar's `minRole` and conditions such as `role >= ROLE_EDITOR`.
+The kit signs in to the local copy as an Admin, but most readers have other roles, and EmDash
+shows them less. Don't work out what a role sees: look at it. Ask the developer which roles the
+readers have ([Ask](#ask-the-developer-all-at-once)), then run:
 
-In EmDash 1.7 and 1.8:
-- **The sidebar.** Contributors and Authors see the Dashboard, the Calendar, the collections and
-  Media. Editors also see Comments, Menus, Widgets, Sections, Bylines and the taxonomies. Only
-  Admins see Redirects, Content Types, Byline Schema, Users, Plugins, Import and Settings.
-- **Their own settings** (passkeys, Sidebars, the admin's language): through their name at the
-  top right, the account menu: **Security Settings**, **Settings**, **Log out**. Below Admin,
-  **Settings** holds only **Security** and **Personal** (Sidebars, Language). Its other sections
-  (General, Social Links, SEO, Cache, Media, API Tokens, Email and the rest) show only to
-  Admins.
-- **The editor.** The Bylines panel is for Editors and up. The Ownership panel shows only to
-  Admins. Editors and up change the publication date, once the entry is published.
-- **The website's toolbar** and its Edit mode: Authors and up, not Contributors.
-- **The Dashboard's Overview** shows Users only to Admins, and Scheduled only while something
-  is scheduled.
+```bash
+npm run kit -- roles                       # Editor, Author and Contributor
+npm run kit -- roles --role editor,author  # only these
+```
+
+It maps the admin as the Admin and as each role, and lists what each role doesn't have:
+- sidebar entries and Settings rows
+- screens that say **Access denied**, show an error, don't load, open another screen, or open
+  read-only
+- what's missing on a screen: an editor panel, a Dashboard count, a button
+
+A screen that's missing from a role's sidebar but doesn't say Access denied still opens by its
+address for that role. Each role's whole map is in `.local-site/admin-map.<role>.json`, for its
+exact labels (`npm run kit -- admin-map --as editor` maps one role again). The comparison is in
+`.local-site/roles.json`.
+
+To sign in as a role, the kit makes a sample user for it in the local copy, the way a person
+joins a site: the Admin invites it, and it accepts with a passkey made in the kit's browser.
+The invite email stays on this machine; if the local copy would send email for real, the kit
+stops and says so. The users are named "Sample Editor" and so on. Give them made-up names that
+fit the client's team in `guide.config.json` → `sampleUsers`. They show on the Users screen and
+in author lists like any user. `npm run site -- reset` removes them; the next command that needs
+one makes it again.
+
+**Authors and Contributors edit only their own entries.** Any other entry opens read-only
+("Your role can't edit this entry"), and entries from a seed have no owner, so `roles` reports
+them read-only. To see and show the editor as an Author uses it, give the sample user entries of
+its own:
+
+```json
+"sampleUsers": {
+  "editor": "Mia Sato",
+  "author": { "name": "Sam Lee", "owns": ["posts/my-first-post"] }
+}
+```
+
+The kit makes it the owner of those entries whenever it signs in as that role, as the editor's
+Ownership panel does. A published entry stays as it is. `roles` then maps those entries too.
+Pick entries the guide's articles use as examples for that role.
+
+A map shows what a role can see, not what it may do once a screen is open. Check that in the
+installed EmDash: the permissions are in
+`.local-site/site/node_modules/@emdash-cms/auth/src/rbac.ts`, and the admin's sources are in
+its source maps, `.local-site/site/node_modules/@emdash-cms/admin/dist/*.js.map`
+(`sourcesContent`; look for conditions such as `role >= ROLE_EDITOR`). Use the same sources
+for everything when `roles` can't run: it says why. In EmDash 1.7 and 1.8:
 - **Contributors** save drafts of their own entries, pick existing categories or tags for them,
   and upload files. They can't edit a file's details, publish, or move anything to the trash.
-- A screen that isn't in a role's sidebar can still open by its address when the role may read
-  it (Editors can view Redirects that way).
+- **Editors and up** change the publication date, once the entry is published.
+- **The website's toolbar** and its Edit mode: Authors and up, not Contributors. A site shot
+  `as` the role shows it.
+- **The Dashboard's Scheduled count** shows only while something is scheduled.
 
-Write which role each step is for. Say once, early in the guide, that its screenshots show an
-Admin's view: the whole sidebar and, in the editor, the Ownership panel. Say it again in a
-screenshot's alt text where the Admin-only part is what the shot is about, such as Settings or
-Users. Where a shot is about something other roles use too, leave the Admin-only parts out of
-the frame: `selector: 'main'` drops the sidebar, `selector: "[role='dialog']"` crops to a
-dialog.
+Write which role each step is for, and take each screenshot as the role its article is for
+([05](05-screenshots.md#whose-view)).
 
 ## What the guide must cover
 

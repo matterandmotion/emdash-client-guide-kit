@@ -35,3 +35,15 @@ test('the template config is valid', async () => {
   const { loadConfig } = await import('../lib/config.mjs');
   assert.doesNotThrow(() => loadConfig());
 });
+
+test('sampleUsers names the sample users, for roles below Admin only', () => {
+  assert.deepEqual(checkConfig({ title: 'T', site: { repo: 'r' } }, '/g').sampleUsers, {});
+  assert.deepEqual(checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: { editor: 'Mia Sato' } }, '/g').sampleUsers, { editor: 'Mia Sato' });
+  assert.throws(() => checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: { admin: 'Boss' } }, '/g'), /sampleUsers.admin/);
+  assert.throws(() => checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: { editor: ' ' } }, '/g'), /must be a name/);
+  assert.throws(() => checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: ['editor'] }, '/g'), /must be an object/);
+  const owns = { author: { name: 'Sam Lee', owns: ['posts/my-draft', 'pages/about/fr'] } };
+  assert.deepEqual(checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: owns }, '/g').sampleUsers, owns);
+  assert.throws(() => checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: { author: { owns: ['my-draft'] } } }, '/g'), /owns" must list entries/);
+  assert.throws(() => checkConfig({ title: 'T', site: { repo: 'r' }, sampleUsers: { author: { name: 'A', email: 'a@b.c' } } }, '/g'), /unknown setting "sampleUsers.author.email"/);
+});

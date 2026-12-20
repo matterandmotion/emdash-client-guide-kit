@@ -96,6 +96,125 @@
           "description": "Email addresses the guide may show, for example the client's public contact address. The contact setting and example.com addresses are always allowed."
         }
       }
+    },
+    "sampleUsers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The sample users the kit makes in the local copy to show the admin as each role sees it (npm run kit -- roles, admin-map --as, shots with as): a name, or a name and the entries they own. Made-up names only; the default is \"Sample Editor\" and so on. Each has the address <role>@example.com.",
+      "properties": {
+        "editor": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "The sample user's name."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The sample user's name."
+                },
+                "owns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^/\\s]+/[^/\\s]+(/[^/\\s]+)?$"
+                  },
+                  "description": "Entries this user owns in the local copy, as \"<collection>/<slug or id>\" (and \"/<locale>\" if needed). Authors and Contributors can edit only their own entries; the others open read-only. The kit makes the user their owner each time it signs in as them."
+                }
+              }
+            }
+          ]
+        },
+        "author": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "The sample user's name."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The sample user's name."
+                },
+                "owns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^/\\s]+/[^/\\s]+(/[^/\\s]+)?$"
+                  },
+                  "description": "Entries this user owns in the local copy, as \"<collection>/<slug or id>\" (and \"/<locale>\" if needed). Authors and Contributors can edit only their own entries; the others open read-only. The kit makes the user their owner each time it signs in as them."
+                }
+              }
+            }
+          ]
+        },
+        "contributor": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "The sample user's name."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The sample user's name."
+                },
+                "owns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^/\\s]+/[^/\\s]+(/[^/\\s]+)?$"
+                  },
+                  "description": "Entries this user owns in the local copy, as \"<collection>/<slug or id>\" (and \"/<locale>\" if needed). Authors and Contributors can edit only their own entries; the others open read-only. The kit makes the user their owner each time it signs in as them."
+                }
+              }
+            }
+          ]
+        },
+        "subscriber": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "description": "The sample user's name."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The sample user's name."
+                },
+                "owns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[^/\\s]+/[^/\\s]+(/[^/\\s]+)?$"
+                  },
+                  "description": "Entries this user owns in the local copy, as \"<collection>/<slug or id>\" (and \"/<locale>\" if needed). Authors and Contributors can edit only their own entries; the others open read-only. The kit makes the user their owner each time it signs in as them."
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

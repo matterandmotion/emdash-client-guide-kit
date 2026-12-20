@@ -35,7 +35,7 @@ export function checkConfig(raw, root = ROOT) {
   const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
   if (!isObject(raw)) throw new KitError('guide.config.json must hold a JSON object.');
 
-  const known = ['$schema', 'title', 'description', 'language', 'site', 'contact', 'documented', 'privacy'];
+  const known = ['$schema', 'title', 'description', 'language', 'site', 'contact', 'documented', 'privacy', 'sampleUsers'];
   for (const key of Object.keys(raw)) if (!known.includes(key)) problems.push(`unknown setting "${key}"`);
 
   if (typeof raw.title !== 'string' || !raw.title.trim()) problems.push('"title" must be a non-empty string');
@@ -76,6 +76,28 @@ export function checkConfig(raw, root = ROOT) {
     }
   }
 
+  const sampleUsers = raw.sampleUsers;
+  if (sampleUsers !== undefined) {
+    const roles = ['editor', 'author', 'contributor', 'subscriber'];
+    if (!isObject(sampleUsers)) problems.push('"sampleUsers" must be an object, such as { "editor": "Mia Sato" }');
+    else {
+      for (const [role, user] of Object.entries(sampleUsers)) {
+        const at = `"sampleUsers.${role}"`;
+        if (!roles.includes(role)) problems.push(`${at}: the roles are ${roles.join(', ')} (the Admin is the kit's own)`);
+        else if (typeof user === 'string') {
+          if (!user.trim()) problems.push(`${at} must be a name`);
+        } else if (!isObject(user)) problems.push(`${at} must be a name, or { "name": …, "owns": […] }`);
+        else {
+          for (const key of Object.keys(user)) if (!['name', 'owns'].includes(key)) problems.push(`unknown setting ${at.slice(0, -1)}.${key}"`);
+          if (user.name !== undefined && (typeof user.name !== 'string' || !user.name.trim())) problems.push(`${at.slice(0, -1)}.name" must be a name`);
+          if (user.owns !== undefined && !(Array.isArray(user.owns) && user.owns.every((e) => typeof e === 'string' && /^[^/\s]+\/[^/\s]+(\/[^/\s]+)?$/.test(e)))) {
+            problems.push(`${at.slice(0, -1)}.owns" must list entries as "<collection>/<slug or id>", such as "posts/hello-world"`);
+          }
+        }
+      }
+    }
+  }
+
   if (problems.length) throw new KitError(`guide.config.json has problems:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
   return {
@@ -91,6 +113,7 @@ export function checkConfig(raw, root = ROOT) {
     contact: raw.contact ?? '',
     documented: { emdash: documented?.emdash ?? null, siteCommit: documented?.siteCommit ?? null },
     privacy: { allow: privacy?.allow ?? [] },
+    sampleUsers: { ...(sampleUsers ?? {}) },
   };
 }
 

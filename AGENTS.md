@@ -54,7 +54,7 @@ Check before changing anything:
 | --- | --- | --- |
 | 1. Set up the guide | `npm install`, `npm run kit -- doctor` | [01 Setup](kit/playbook/01-setup.md) |
 | 2. Start the local copy, with content | `npm run site`, `npm run sample:export` | [02 Local copy](kit/playbook/02-local-copy.md) |
-| 3. Learn the site, plan the guide | `npm run discover`, `npm run kit -- admin-map`, `npm run coverage -- --details` | [03 Plan](kit/playbook/03-plan.md) |
+| 3. Learn the site, plan the guide | `npm run discover`, `npm run kit -- admin-map`, `npm run kit -- roles`, `npm run coverage -- --details` | [03 Plan](kit/playbook/03-plan.md) |
 | 3b. **Ask the developer**, all at once: the plan, and every question so far | | [03 › Ask](kit/playbook/03-plan.md#ask-the-developer-all-at-once) |
 | 4. Write the articles | | [04 Writing](kit/playbook/04-writing.md) |
 | 5. Take the screenshots | `npm run shots` | [05 Screenshots](kit/playbook/05-screenshots.md) |
@@ -101,4 +101,4 @@ them asks questions while running, so they're safe to run without a terminal.
 | `coverage.json` | guide | What the guide covers, and why the rest doesn't apply |
 | `astro.config.mjs`, `src/styles/` | guide | Sidebar, logo, styles |
 | `kit/`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md` | kit | Don't edit: a kit update replaces them. `kit/manifest.json` says which kit version this is |
-| `.local-site/` | nobody (not committed) | The local copy of the website, and `admin-map.json` |
+| `.local-site/` | nobody (not committed) | The local copy of the website, the admin maps (`admin-map.json`, one per role) and `roles.json` |
