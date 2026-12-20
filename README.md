@@ -83,6 +83,7 @@ result. Each agent's report on the kit led to fixes in the next version.
 | opencode with GLM 5.3 Flash | 0.4.0 | Refreshed it for EmDash 1.7 in one run: a new article on comments, 10 articles updated, every screenshot retaken | 0.4.1: clearer notes on comments, a retry when the local copy doesn't start, screenshot errors that name the failing step |
 | Antigravity CLI with Gemini 4 Neon High | 0.4.1 | Wrote a guide for EmDash's blog starter on EmDash 1.7.1: 22 articles, 32 screenshots | 0.5.0: what each role sees, the local copy in UTC, a retry for slow first website shots, `admin-map` for every collection |
 | Claude Code with Claude Sonnet 5.5 | 0.4.1 | Wrote a guide for EmDash's portfolio starter on EmDash 1.7.1 in about 30 minutes: 35 articles, 64 screenshots | 0.5.0: what each role sees, a check for colons in frontmatter, more screenshot notes |
+| Claude Code with Claude Sonnet 5.5 | 0.4.0 to 0.6.0 | Refreshed the example for EmDash 1.8 in about 16 minutes: the kit updated, the menus article rewritten for the new editor, role statements corrected, 63 screenshots | 0.6.1: a clear stop when the guide's packages aren't installed, `maxh` for every shot, more notes on roles and menus |
 
 ## What the kit does
 

@@ -4,7 +4,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { loadConfig, KitError, ROOT } from '../lib/config.mjs';
+import { guidePackagesInstalled, loadConfig, KitError, ROOT } from '../lib/config.mjs';
 import { compareVersions, NPM_LOCKFILE_OK, npmVersion } from '../lib/kit-update.mjs';
 import { checkRepo, emdashRangeAt, findSeedPath, packageManagerAt, resolveCommit } from '../lib/site-repo.mjs';
 
@@ -40,6 +40,8 @@ export async function run() {
   } catch {
     bad('kit', 'kit/manifest.json is missing or unreadable; the kit/ folder may be incomplete');
   }
+  if (guidePackagesInstalled()) good("the guide's packages", 'installed');
+  else bad("the guide's packages", 'not installed (no node_modules): run npm install. The build and the local copy need them');
 
   const node = process.versions.node.split('.').map(Number);
   const newEnough = node[0] > MIN_NODE[0] || (node[0] === MIN_NODE[0] && (node[1] > MIN_NODE[1] || (node[1] === MIN_NODE[1] && node[2] >= MIN_NODE[2])));

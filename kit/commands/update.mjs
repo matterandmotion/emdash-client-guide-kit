@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { KitError, ROOT } from '../lib/config.mjs';
+import { guidePackagesInstalled, KitError, ROOT } from '../lib/config.mjs';
 import { applyUpdate, changelogSince, compareVersions, DEFAULT_REPOSITORY, diffBetween, NPM_LOCKFILE_OK, npmVersion, planUpdate, readManifest } from '../lib/kit-update.mjs';
 
 export const summary = "Bring this guide's kit to a newer version. Shows what would change; --apply does it.";
@@ -141,6 +141,11 @@ export async function run(args) {
     if (plan.package.changes.length) {
       console.log('\npackage.json changed; running npm install.\n');
       if (npm(['install'], guide) !== 0) throw new KitError('npm install failed. Fix what it reports, then run it again.');
+    } else if (!guidePackagesInstalled(guide)) {
+      // package.json is as it was: install what package-lock.json names, and leave it unchanged
+      const ci = existsSync(join(guide, 'package-lock.json'));
+      console.log(`\nThe guide's packages aren't installed; running npm ${ci ? 'ci' : 'install'}.\n`);
+      if (npm([ci ? 'ci' : 'install'], guide) !== 0) throw new KitError(`npm ${ci ? 'ci' : 'install'} failed. Fix what it reports, then run it again.`);
     }
     const npmNow = npmVersion();
     if (plan.package.changes.length && npmNow && compareVersions(npmNow, NPM_LOCKFILE_OK) < 0) {

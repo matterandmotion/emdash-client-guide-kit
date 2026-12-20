@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
+import { guidePackagesInstalled, KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { binOf, emdashCli } from '../lib/emdash-cli.mjs';
 import {
   PATHS, devSignIn, isServing, portInUse, prepareSnapshot, readSession, readState, safeEnv, safetyNotes, siteUrl, startServer, stopServer,
@@ -78,6 +78,9 @@ export function localSeed(repo, commit) {
 
 async function start({ reset = false } = {}) {
   const config = loadConfig();
+  if (!guidePackagesInstalled()) {
+    throw new KitError("The guide's own packages aren't installed: there's no node_modules in the guide. Run npm install, then npm run site again. (The local copy's dev server reads the guide's tsconfig.json, which needs them: without them it stops with \"Tsconfig not found astro/tsconfigs/strict\".)");
+  }
   const { repo, port } = config.site;
   checkRepo(repo);
   const commit = resolveCommit(repo, config.site.ref);
