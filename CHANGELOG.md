@@ -4,6 +4,49 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
+## 0.6.0
+
+Checked against EmDash 1.8.0: on the public example's website upgraded to 1.8.0 (`site`,
+`discover`, `admin-map`, `coverage`, all 59 of its screenshots, `check`), and on a fresh copy of
+EmDash's Cloudflare portfolio starter (`site`, `sample:export`, `discover`, `admin-map`).
+
+**Seeds with local images work on EmDash 1.8.** From 1.8.0, applying a seed checks each entry
+against its fields. The kit takes local image files out of the seed and uploads them once the
+site is set up, and the field was empty until then: a required image, such as a gallery row's,
+made EmDash reject the whole seed. The field now holds a stand-in that the upload replaces.
+
+**EmDash 1.8's Cloudflare starters** use `cloudflare.config.ts` (the Cloudflare CLI's config)
+instead of `wrangler.jsonc`, and keep their local data in `.cloudflare/state`. The kit reads both:
+- screenshots block the live site's addresses found there too: custom domains, routes and
+  `EMDASH_SITE_URL`
+- the local copy's note about remote bindings looks there as well
+- `sample:export` lists the databases in `.cloudflare/state`, and fetches R2 media from it
+
+**Checklist** (`kit/checklist/emdash-admin.json`), notes for 1.8.0:
+- Menus: the new menu editor. **Add items** picks from each collection and taxonomy, listing
+  pages, custom links and headings; each item has a **⋯** menu, and items can be dragged.
+  Menus' cover now names categories, listing pages and headings.
+- Settings › Cache, for Admins, among the developers' areas.
+- A dark mode variant for images in rich text and in a list's rows. The field kinds item covers
+  dark mode variants.
+- The 404 Errors tab's notice when a site turns 404 logging off.
+
+**Field tables** say when a field can have a dark mode variant (an image field, an image in a
+list's rows, the images in a rich text field), and `discover` reports when that changes.
+
+**Playbooks:** 02 names `cloudflare.config.ts`; 03's role map holds for 1.8 (checked against its
+admin); 05 has selectors for the new menu editor.
+
+**EmDash's fixes:** the three EmDash bugs the kit works around are fixed. `$media.file` on
+Cloudflare and images inside rich text in `export-seed` were fixed in 1.7.1, and the links
+between translated terms in `export-seed` in 1.8.0. The kit keeps its workarounds for sites on
+older versions; its comments say which version fixed each.
+
+**Updating a guide**
+- When the website moves to EmDash 1.8, rewrite the menu article and retake its screenshots: the
+  editor is new. [07 Refresh](kit/playbook/07-refresh.md) covers the rest.
+- Run `npm run discover`: field tables now mention dark mode variants.
+
 ## 0.5.0
 
 Fixes from two new example guides on EmDash 1.7.1: EmDash's blog starter, written by Gemini 4

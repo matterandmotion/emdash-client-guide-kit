@@ -2,7 +2,7 @@
  * Loads the seed's file media into the local copy through the site's own API: uploads each file
  * once (`emdash media upload`), then writes the image values into the entries that use them
  * (`emdash content update`). Used instead of EmDash's `$media.file`, which only exists from EmDash
- * 1.5 and doesn't work where the site runs in workerd.
+ * 1.5 and, before 1.7.1, didn't work where the site runs in workerd (kit/lib/seed.mjs says more).
  */
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

@@ -14,6 +14,14 @@ test('normalizes a 1.6 manifest field with rows', () => {
   });
 });
 
+test('notes the fields that offer a dark mode variant (images, rows, and rich text from 1.8)', () => {
+  assert.equal(normalizeField('logo', { kind: 'image', label: 'Logo', options: { darkVariant: true } }).darkVariant, true);
+  assert.equal(normalizeField('body', { kind: 'portableText', label: 'Body', options: { darkVariant: true } }).darkVariant, true);
+  const rows = normalizeField('logos', { kind: 'repeater', label: 'Logos', validation: { subFields: [{ slug: 'logo', type: 'image', label: 'Logo', darkVariant: true }] } });
+  assert.equal(rows.fields[0].darkVariant, true);
+  assert.equal(normalizeField('photo', { kind: 'image', label: 'Photo' }).darkVariant, undefined);
+});
+
 test('normalizes 1.3 choices with labels, and plain choices', () => {
   const labelled = normalizeField('robots', { kind: 'select', label: 'Robots', options: [{ value: 'index, follow', label: 'Index, follow' }], validation: { options: ['index, follow'] } });
   assert.deepEqual(labelled.options, [{ value: 'index, follow', label: 'Index, follow' }]);

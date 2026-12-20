@@ -37,6 +37,9 @@ export function normalizeField(slug, f) {
   if (v.targetCollection) out.target = v.targetCollection;
   if (v.multiple !== undefined) out.multiple = Boolean(v.multiple);
   if (f.widget) out.widget = f.widget;
+  // an image field, an image in a list's rows, or the images in a rich text field (EmDash 1.8)
+  // can have a second image for dark mode: options.darkVariant on fields, darkVariant on rows
+  if (f.darkVariant === true || (f.options && !Array.isArray(f.options) && f.options.darkVariant === true)) out.darkVariant = true;
   return out;
 }
 
@@ -128,6 +131,7 @@ function compareFields(where, before, after, lines) {
     if (old.required !== f.required) lines.push(`~ field ${where}.${slug}: ${f.required ? 'now required' : 'no longer required'}`);
     if (old.translatable !== f.translatable) lines.push(`~ field ${where}.${slug}: ${f.translatable ? 'now per language' : 'now shared by all languages'}`);
     if (JSON.stringify(old.options ?? null) !== JSON.stringify(f.options ?? null)) lines.push(`~ field ${where}.${slug}: choices changed`);
+    if (Boolean(old.darkVariant) !== Boolean(f.darkVariant)) lines.push(`~ field ${where}.${slug}: ${f.darkVariant ? 'now offers' : 'no longer offers'} a dark mode variant`);
     if (old.fields || f.fields) compareFields(`${where}.${slug}[]`, old.fields, f.fields, lines);
   }
 }

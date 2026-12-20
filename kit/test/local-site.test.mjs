@@ -20,6 +20,24 @@ test("finds the website's public domains in its config files", () => {
   }
 });
 
+test("finds the public domains in cloudflare.config.ts (EmDash 1.8's Cloudflare starters)", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kit-hosts-'));
+  try {
+    writeFileSync(join(dir, 'cloudflare.config.ts'), `import { bindings, defineConfig, triggers } from "cf/config";
+export default defineConfig({
+  worker: {
+    name: "my-site",
+    domains: ["example.com", { hostname: "app.example.com", production: true, previews: false }],
+    triggers: [triggers.fetch({ pattern: "shop.example.org/*", zone: "example.org" }), triggers.scheduled({ schedule: "* * * * *" })],
+    env: { DB: bindings.d1({ name: "my-site" }), EMDASH_SITE_URL: "https://www.example.com" },
+  },
+});`);
+    assert.deepEqual(publicHosts(dir).sort(), ['app.example.com', 'example.com', 'shop.example.org', 'www.example.com']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the local copy runs without Cloudflare, EmDash or database settings from the shell', () => {
   const saved = { ...process.env };
   Object.assign(process.env, { CLOUDFLARE_API_TOKEN: 't', CF_ACCOUNT_ID: 'a', EMDASH_TOKEN: 'e', DATABASE_URL: 'file:prod.db', NODE_ENV: 'production', KEEP_ME: '1', TZ: 'Asia/Tokyo' });

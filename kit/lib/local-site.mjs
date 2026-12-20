@@ -42,6 +42,15 @@ export const writeState = (state) => {
 /** The local copy's address and sign-in token, written by `kit site`. */
 export const readSession = () => readJson(PATHS.session, null);
 
+/**
+ * The website's Cloudflare config, in any of its forms: Wrangler's files, or cloudflare.config.ts
+ * (the Cloudflare CLI's, which EmDash's Cloudflare starters use from 1.8).
+ */
+export const CLOUDFLARE_CONFIGS = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml', 'cloudflare.config.ts', 'cloudflare.config.mts', 'cloudflare.config.js', 'cloudflare.config.mjs'];
+
+/** The text of every Cloudflare config file in `dir`, joined. */
+export const cloudflareConfig = (dir) => CLOUDFLARE_CONFIGS.map((f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '')).join('\n');
+
 /** Environment variables that could point the local copy at real resources. */
 const UNSAFE_ENV = /^(CLOUDFLARE_|CF_|EMDASH_|DATABASE_URL$|NODE_ENV$)/;
 
@@ -72,9 +81,8 @@ export function safetyNotes() {
   }
   const envFiles = existsSync(PATHS.site) ? readdirSync(PATHS.site).filter((f) => /^(\.env|\.dev\.vars)/.test(f) && !/example|sample|template/.test(f)) : [];
   if (envFiles.length) notes.push(`The website repo commits ${envFiles.join(', ')}; the local copy reads it. Check it holds no real credentials.`);
-  const wrangler = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].map((f) => (existsSync(join(PATHS.site, f)) ? readFileSync(join(PATHS.site, f), 'utf8') : '')).join('\n');
-  if (/["']?(remote|experimental_remote)["']?\s*[:=]\s*true/.test(wrangler)) {
-    notes.push('The website\'s Wrangler config marks a binding as remote: in dev it would use the real Cloudflare resource. The local copy has no Cloudflare login, so it should fail to connect rather than reach it; check with the developer before going on.');
+  if (/["']?(remote|experimental_remote)["']?\s*[:=]\s*true/.test(cloudflareConfig(PATHS.site))) {
+    notes.push('The website\'s Cloudflare config marks a binding as remote: in dev it would use the real Cloudflare resource. The local copy has no Cloudflare login, so it should fail to connect rather than reach it; check with the developer before going on.');
   }
   return notes;
 }
@@ -221,8 +229,8 @@ export function stopServer() {
 }
 
 /**
- * The website's public host names, as far as its config files say: Wrangler routes and
- * EMDASH_SITE_URL, and Astro's `site`. Screenshots block requests to them, so nothing reaches the
+ * The website's public host names, as far as its config files say: Cloudflare routes, custom
+ * domains and EMDASH_SITE_URL, and Astro's `site`. Screenshots block requests to them, so nothing reaches the
  * live site even when the copy writes absolute URLs into its pages.
  */
 export function publicHosts(dir = PATHS.site) {
@@ -234,9 +242,13 @@ export function publicHosts(dir = PATHS.site) {
       hosts.add(new URL(/^https?:\/\//.test(cleaned) ? cleaned : `https://${cleaned}`).hostname);
     } catch {}
   };
-  const wrangler = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].map(read).join('\n');
-  for (const m of wrangler.matchAll(/["']?pattern["']?\s*[:=]\s*["']([^"']+)["']/g)) addUrl(m[1]);
-  for (const m of wrangler.matchAll(/["']?EMDASH_SITE_URL["']?\s*[:=]\s*["']([^"']+)["']/g)) addUrl(m[1]);
+  const cloudflare = cloudflareConfig(dir);
+  for (const m of cloudflare.matchAll(/["']?(?:pattern|hostname)["']?\s*[:=]\s*["'`]([^"'`]+)["'`]/g)) addUrl(m[1]);
+  for (const m of cloudflare.matchAll(/["']?EMDASH_SITE_URL["']?\s*[:=]\s*["'`]([^"'`]+)["'`]/g)) addUrl(m[1]);
+  // cloudflare.config.ts: domains: ["example.com", { hostname: "app.example.com", … }]
+  for (const list of cloudflare.matchAll(/\bdomains\s*:\s*\[([\s\S]*?)\]/g)) {
+    for (const m of list[1].matchAll(/["'`]([a-z0-9*][a-z0-9.*-]*\.[a-z]{2,})["'`]/gi)) addUrl(m[1]);
+  }
   const astro = ['astro.config.mjs', 'astro.config.ts', 'astro.config.js'].map(read).join('\n');
   for (const m of astro.matchAll(/\bsite\s*:\s*["'`](https?:\/\/[^"'`]+)["'`]/g)) addUrl(m[1]);
   for (const local of ['localhost', '127.0.0.1']) hosts.delete(local);

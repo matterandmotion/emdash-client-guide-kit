@@ -6,7 +6,8 @@ private in it.
 ## Before the first start: what could reach the outside
 
 The local copy runs the website's own code, so look at the site before starting it:
-- **Remote bindings.** Read the site's `wrangler.jsonc` / `wrangler.toml`. A binding marked
+- **Remote bindings.** Read the site's Cloudflare config: `wrangler.jsonc` / `wrangler.toml`,
+  or `cloudflare.config.ts` (EmDash's Cloudflare starters from 1.8). A binding marked
   `remote: true` would use the real Cloudflare resource; the kit prints a note when it sees
   one.
 - **Services the site calls from its server code:** email, form handlers that forward to a CRM
