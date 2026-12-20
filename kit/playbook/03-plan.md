@@ -64,7 +64,10 @@ In EmDash 1.7 and 1.8:
   Media. Editors also see Comments, Menus, Widgets, Sections, Bylines and the taxonomies. Only
   Admins see Redirects, Content Types, Byline Schema, Users, Plugins, Import and Settings.
 - **Their own settings** (passkeys, Sidebars, the admin's language): through their name at the
-  top right, the account menu: **Security Settings**, **Settings**, **Log out**.
+  top right, the account menu: **Security Settings**, **Settings**, **Log out**. Below Admin,
+  **Settings** holds only **Security** and **Personal** (Sidebars, Language). Its other sections
+  (General, Social Links, SEO, Cache, Media, API Tokens, Email and the rest) show only to
+  Admins.
 - **The editor.** The Bylines panel is for Editors and up. The Ownership panel shows only to
   Admins. Editors and up change the publication date, once the entry is published.
 - **The website's toolbar** and its Edit mode: Authors and up, not Contributors.
@@ -75,8 +78,12 @@ In EmDash 1.7 and 1.8:
 - A screen that isn't in a role's sidebar can still open by its address when the role may read
   it (Editors can view Redirects that way).
 
-Write which role each step is for, and say in a screenshot's caption when it shows something
-only Admins see.
+Write which role each step is for. Say once, early in the guide, that its screenshots show an
+Admin's view: the whole sidebar and, in the editor, the Ownership panel. Say it again in a
+screenshot's alt text where the Admin-only part is what the shot is about, such as Settings or
+Users. Where a shot is about something other roles use too, leave the Admin-only parts out of
+the frame: `selector: 'main'` drops the sidebar, `selector: "[role='dialog']"` crops to a
+dialog.
 
 ## What the guide must cover
 

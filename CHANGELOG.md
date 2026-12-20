@@ -4,6 +4,48 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
+## 0.6.1
+
+From the public example's refresh to EmDash 1.8 by Claude Sonnet 5.5 in Claude Code, and its
+review.
+
+**The guide's own packages.** A guide cloned on another computer has no `node_modules` until
+`npm install`. The local copy lives inside the guide and its dev server reads the guide's
+`tsconfig.json`, so it stopped with "Tsconfig not found astro/tsconfigs/strict", which led the
+agent to the wrong cause. Now:
+- `npm run site` stops at once and says to run `npm install`
+- `npm run kit -- doctor` reports whether the guide's packages are installed
+- `npm run kit -- update --apply` installs them when they're missing (`npm ci`, which leaves
+  `package-lock.json` as it is), not only when `package.json` changed
+
+**Screenshots:** `maxh` now cuts every kind of shot, also an admin part taken with only a
+`selector` and the website's pages. Before, it applied only to panels, rows, fields and `grow`
+parts. The help says that such an admin part is captured without `pad`.
+
+**Playbooks**
+- 03, What each role sees:
+  - below Admin, **Settings** holds only Security and Personal
+  - how to show roles in screenshots: say once that they show an Admin's view, say it in the
+    alt text where the Admin-only part is the subject, and otherwise leave it out of the frame
+    (`selector: 'main'`, or the dialog)
+- 05: the selector for the Add items dialog's source picker.
+- 07:
+  - run `doctor` first when the local copy won't start
+  - `npm run shots -- --list` lists the screenshot lists
+  - `update --apply` installs the guide's packages
+
+**Checklist**
+- Menus, 1.8.0:
+  - **Listing pages** links to `/<collection>/` whether or not the site has that page
+  - dragging an item sideways, or the left and right arrow keys, nests it
+  - the add button reads **Add # items**
+  - a menu card's **⋯** menu holds **Edit** and **Delete**
+- The menus cover says where to find what the site does with each kind of item.
+- Plugins, 1.7.0: the Plugins entry shows only to Admins; Editors reach the page by its address.
+
+**Updating a guide:** nothing to redo. A guide whose role notes or captions came from 0.6.0 or
+earlier may want the role check in 03 again.
+
 ## 0.6.0
 
 Checked against EmDash 1.8.0: on the public example's website upgraded to 1.8.0 (`site`,

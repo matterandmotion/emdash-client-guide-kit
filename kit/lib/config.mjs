@@ -4,7 +4,7 @@
  *   const config = loadConfig();
  *   config.site.repo   // absolute path to the website repo
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +14,14 @@ export const CONFIG_FILE = join(ROOT, 'guide.config.json');
 
 /** A problem the person running the command can fix; printed without a stack trace. */
 export class KitError extends Error {}
+
+/**
+ * Whether the guide's own packages are installed (`npm install` in the guide). The kit's commands
+ * run without them, but the guide's build needs them, and so does the local copy: it lives inside
+ * the guide, and its dev server also reads the guide's tsconfig.json, whose base config is in
+ * the guide's node_modules.
+ */
+export const guidePackagesInstalled = (root = ROOT) => existsSync(join(root, 'node_modules', 'astro', 'package.json'));
 
 const DEFAULTS = { language: 'en', ref: 'HEAD', port: 4340 };
 

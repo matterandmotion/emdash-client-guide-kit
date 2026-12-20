@@ -62,8 +62,10 @@ A shot list (shots/<group>.mjs) exports an array of shots:
               ['wait', ms], ['top'], ['to', sel, offset?] (scroll sel near the top; any
               selector, also inside the admin's scrolling area)
     width, height  the window (default 1280 × 820)
-    pad       space around a part (default 12, 0 for a panel)
-    maxh      cut a captured part to at most this height
+    pad       space around a part (default 12, 0 for a panel). An admin part taken with only a
+              selector is captured as it is, without pad
+    maxh      cut the shot to at most this height, from the top. A part that fills the window,
+              such as the admin's main, is as tall as the window: lower height instead
     grow      with selector: grow the window until the element fits; block: "start" or "center".
               Inside the editor, use grow: true, block: 'center' to keep the sticky bar out"
 
@@ -492,6 +494,9 @@ export async function run(args) {
       mkdirSync(dirname(file), { recursive: true });
       const meta = await sharp(png).metadata();
       let image = sharp(png);
+      // maxh for every kind of shot: panels, rows, fields and grow parts are clipped to it already
+      const maxPx = shot.maxh ? Math.round(shot.maxh * common.deviceScaleFactor) : 0;
+      if (maxPx && meta.height > maxPx) image = image.extract({ left: 0, top: 0, width: meta.width, height: maxPx });
       if (meta.width > MAX_WIDTH) image = image.resize({ width: MAX_WIDTH });
       await image.webp({ quality: 90 }).toFile(file);
       record[shot.name] = { emdash: session.emdash, siteCommit: session.commit };
