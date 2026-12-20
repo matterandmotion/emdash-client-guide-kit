@@ -45,9 +45,9 @@ EmDash version and website commit it came from. After renaming or removing a sho
   across EmDash versions.
 - **One row of a list field** with `row: ['gallery', 0]` (the list's slug and the row, from 0).
 - **Panels** of the editor, by their heading (`panel: 'Publish'`).
-- **The website as a signed-in editor sees it,** with EmDash's toolbar, with `signedIn: true`
-  on a site shot. Add `editMode: true` for the toolbar's Edit mode; every other signed-in shot
-  starts with it off.
+- **The website as a signed-in editor sees it,** with EmDash's toolbar, with `as: 'editor'` (or
+  `signedIn: true`, as the Admin) on a site shot. Add `editMode: true` for the toolbar's Edit
+  mode; every other signed-in shot starts with it off.
 - **The sign-in page,** with `signedOut: true, path: '/_emdash/admin'`.
 - **The whole admin sidebar:** the default window cuts it off before its last links. In EmDash
   1.6 to 1.8, `height: 920` shows it down to **Settings**.
@@ -62,8 +62,9 @@ EmDash version and website commit it came from. After renaming or removing a sho
   `grow: true, block: 'center'`, where `<key>` is the block's `_key` in the entry's content (in
   `sample/seed.json`). Expand it first with `actions`. `row` reaches only a collection's own
   lists; for a row of a list inside a block, expand the row and capture the block.
-- **Menus and dialogs**, with `actions`, for example
-  `[['click', "button:has-text('Dev Admin')"], ['wait', 800]]`.
+- **Menus and dialogs**, with `actions`, for example the account menu:
+  `[['click', "button:has-text('Dev Admin')"], ['wait', 800]]` (as a role, its sample user's
+  name, such as `Sample Editor`).
   - Something that loads the first time it's opened can take 3 to 4 seconds, such as the
     comment threads (EmDash 1.7 and later) in the website's Edit mode. Wait for it (`['wait', 4000]`) and look
     at the shot.
@@ -102,9 +103,23 @@ EmDash version and website commit it came from. After renaming or removing a sho
 
 ## Whose view
 
-The local copy signs in as an Admin, so every admin shot is the Admin's view. When a shot shows
-something readers with other roles don't see (Settings in the sidebar, the Ownership panel),
-say so in its caption or the text around it ([03](03-plan.md#what-each-role-sees)).
+Take each shot as the readers of its article see the admin. Without `as`, a shot is the Admin's
+view: the whole sidebar and, in the editor, the Ownership panel. With `as: 'editor'` (or
+`'author'`, `'contributor'`), it's that role's view, signed in as the local copy's sample user
+for it ([03](03-plan.md#what-each-role-sees)):
+- **Articles for the people who edit content** (pages, posts, media, menus): as the role most
+  of them have, often `as: 'editor'`. As an Author or a Contributor, take the editor on an entry
+  the sample user owns (`sampleUsers.<role>.owns`, [03](03-plan.md#what-each-role-sees)): any
+  other entry shows read-only.
+- **Articles for Admins** (Users, Settings, Redirects, the site's own plugins): without `as`.
+- **The website with EmDash's toolbar:** `as` works on site shots too.
+
+To take a whole list as one role, set it on every shot in it:
+`export default [ … ].map((shot) => ({ as: 'editor', ...shot }))`. A shot that sets its own
+`as` keeps it.
+
+When a shot of one role shows something other readers don't have, say so in its alt text or
+the text around it.
 
 ## What can't be shown
 
@@ -136,7 +151,9 @@ Be most careful with these screens. Crop them to what the article needs, or leav
 - **Form submissions** and comments
 - **Any list** that shows people's names
 
-The local copy's own user is `Dev Admin` / `dev@emdash.local`, which is fine to show.
+The local copy's own users are fine to show: `Dev Admin` / `dev@emdash.local`, and the sample
+users the kit makes for each role (`Sample Editor` / `editor@example.com`, or the names in
+`sampleUsers`).
 
 The kit dismisses EmDash's welcome dialog and its "new version available" notice; anything
 else may need an `actions` step.
@@ -151,10 +168,10 @@ Write the text around these differences, and check the alt text says only what t
 - **Dates move on.** "23 hours ago", today's date in a calendar, or a scheduled entry change
   every time a shot is retaken. Keep sample entries dated relative to today (in
   `sample/local-data.mjs`), and don't write text that depends on the dates in a shot.
-- **The local copy's user is new.** `Dev Admin` has never signed in with a passkey, has none,
-  and wrote nothing ("Last login: Never", "No passkeys registered yet", "Unknown author"). A
-  reader always sees their own. Crop those parts out, or say in the article what the reader
-  sees instead.
+- **The local copy's users are new.** `Dev Admin` has never signed in with a passkey, has none,
+  and wrote nothing ("Last login: Never", "No passkeys registered yet", "Unknown author"). The
+  sample users wrote nothing either. A reader always sees their own. Crop those parts out, or
+  say in the article what the reader sees instead.
 - **Keyboard steps land where the screen says.** `End` moves to the end of the line as shown,
   not of the paragraph. Look at where the cursor ended up before trusting the shot.
 

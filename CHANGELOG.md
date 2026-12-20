@@ -4,6 +4,51 @@ What each version of the kit does, for developers deciding whether to bring a gu
 folder up to date (`npm run kit -- update`). A guide never has to update: it keeps working with
 the kit it was made with.
 
+## 0.7.0
+
+**See the admin as each role.** The kit signed in to the local copy only as an Admin, so
+`admin-map` and every screenshot showed the Admin's view. Most readers are Editors or Authors,
+and every agent that wrote or refreshed an example got some role statements wrong, working
+them out from the admin's source. Now the kit looks:
+- **`npm run kit -- roles`** maps the admin as the Admin and as an Editor, an Author and a
+  Contributor (`--role` to choose), and lists what each role doesn't have: sidebar entries,
+  Settings rows, screens that say Access denied, show an error, don't load or open read-only,
+  and what's missing on a screen, such as an editor panel or a Dashboard count. It writes `.local-site/roles.json`.
+- **`npm run kit -- admin-map --as editor`** maps one role, into
+  `.local-site/admin-map.editor.json`.
+- **`as: 'editor'`** on a shot takes it as that role: admin shots, and website shots with
+  EmDash's toolbar.
+
+To sign in as a role, the kit makes a sample user for it in the local copy with EmDash's own
+flows: the kit's Admin invites it, and it accepts with a passkey from a virtual authenticator
+in the kit's browser. Later sign-ins reuse the browser's session, or that passkey. The invite
+email never leaves the machine: under `astro dev` EmDash keeps emails in memory, and the kit
+checks first that its development email provider is the one in use, and stops if the local
+copy would send email for real. The users are named "Sample Editor" and so on, at
+`<role>@example.com`; `guide.config.json` → `sampleUsers` names them. They live in the local
+copy's database only. Tried on EmDash 1.7.1 (Node), 1.6.0 and 1.8.0 (Cloudflare); the routes it uses
+are in every version the kit supports, from 1.3.
+
+**Entries of their own.** Authors and Contributors can edit only their own entries; any other
+entry, and every entry from a seed, opens read-only for them. `sampleUsers.<role>.owns` lists
+entries the sample user owns (`"author": { "name": "Sam Lee", "owns": ["posts/my-first-post"] }`):
+the kit makes it their owner whenever it signs in as them, as the editor's Ownership panel does,
+which leaves a published entry as it is. `roles` maps those entries too, and says so when a
+role's entries open read-only.
+
+**Playbooks**
+- 03, What each role sees: run `roles` for the readers' roles before writing. The hand-kept
+  list of what each role sees is gone; what's left is what a map can't show, what a role may
+  do once a screen is open, and how to check it in the installed EmDash.
+- 05, Whose view: take each shot as the readers of its article see the admin, `as: 'editor'`
+  for articles about editing content, the Admin's view for articles for Admins.
+- 04 and 07 point to `roles`; AGENTS.md lists it in step 3.
+
+**Smaller**
+- `admin-map` also records each screen's other short texts (a notice, a Dashboard count's
+  name), where the screen ended up, and whether it said Access denied. It visits the Dashboard
+  once, not again through the logo's link.
+
 ## 0.6.1
 
 From the public example's refresh to EmDash 1.8 by Claude Sonnet 5.5 in Claude Code, and its

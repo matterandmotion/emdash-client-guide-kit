@@ -25,7 +25,8 @@ developer, not the kit. If the developer has preferences, they're in `NOTES.md`.
 Every statement must come from one of these, in this order of trust (`AGENTS.md` rule 1 points
 here):
 
-1. **The local copy's admin**, opened yourself or recorded by `npm run kit -- admin-map`
+1. **The local copy's admin**, opened yourself or recorded by `npm run kit -- admin-map`, and
+   as each role by `npm run kit -- roles`
 2. **The website's code**: what each field does, defaults, what's fixed
 3. **`src/data/site/`**, from `npm run discover`
 4. **The installed EmDash** (`.local-site/site/node_modules/emdash`), for behaviour the admin
@@ -114,7 +115,7 @@ features the site doesn't have.
 Cover what `npm run coverage -- --details` lists for the item, **as this site has it**:
 - which of its collections it applies to
 - which admin areas are hidden here
-- which role can do it
+- which role can do it, from `npm run kit -- roles` ([03](03-plan.md#what-each-role-sees))
 
 Link to the "Page by page" articles rather than repeating them. Leave out what the site
 doesn't use, and mark it not applicable in `coverage.json`.

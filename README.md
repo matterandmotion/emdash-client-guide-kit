@@ -95,12 +95,15 @@ result. Each agent's report on the kit led to fixes in the next version.
   - `npm run discover`: every collection and field with the admin's own labels, the EmDash
     version, languages, plugins, hidden areas
   - `npm run kit -- admin-map`: every screen's buttons and headings
+  - `npm run kit -- roles`: the admin as an Editor, an Author and a Contributor see it, and
+    what each doesn't have that the Admin does, from sample users the kit makes in the copy
 - **What the guide must cover** (`npm run coverage`): the kit's EmDash checklist, verified
   against running admins and filtered to what applies to the site and its version, plus the
   site's own collections and plugin pages.
 - **Field tables and screenshots that can be regenerated:**
   - `<Fields>` tables built from the model
-  - read-only screenshots from shot lists (`npm run shots`), shown with `<Screen>`
+  - read-only screenshots from shot lists (`npm run shots`), shown with `<Screen>`, as the
+    Admin or as the role an article is for
 - **A gate** (`npm run check`): the guide doesn't pass while anything is uncovered, a field or
   screenshot is missing, a link is broken, or something private shows.
 - **Private publishing, if you want it** (`npm run access`, `npm run deploy`): the guide on a

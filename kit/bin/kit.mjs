@@ -23,6 +23,7 @@ const COMMANDS = {
   coverage: () => import('../commands/coverage.mjs'),
   check: () => import('../commands/check.mjs'),
   'admin-map': () => import('../commands/admin-map.mjs'),
+  roles: () => import('../commands/roles.mjs'),
   access: () => import('../commands/access.mjs'),
   deploy: () => import('../commands/deploy.mjs'),
   update: () => import('../commands/update.mjs'),

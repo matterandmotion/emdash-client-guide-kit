@@ -37,7 +37,8 @@ website has moved on since.
 
    Each line points at an article to update.
 4. **When the EmDash version changed:**
-   - run `npm run kit -- admin-map` again
+   - run `npm run kit -- admin-map` and `npm run kit -- roles` again: what each role sees can
+     change too
    - run `npm run coverage -- --details --all` and read the `changes` for versions between the
      old and the new one, for every item, the documented ones included
    - check every article that describes the admin itself, not only the site's pages: buttons,

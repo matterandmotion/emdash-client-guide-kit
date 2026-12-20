@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { KitError, loadConfig, ROOT } from '../lib/config.mjs';
 import { assertLocal, getJson } from '../lib/local.mjs';
 import { isServing, publicHosts, readSession } from '../lib/local-site.mjs';
+import { ROLES, checkRole, roleContext, sampleUser } from '../lib/roles.mjs';
 import { HIDE_DEV_TOOLBAR, adminReady, fieldRect, hideFloatingAround, loadWholePage, panelRect, rowRect, selectorRect, visibleImages } from '../lib/shots-browser.mjs';
 
 export const summary = 'Take the screenshots listed in shots/*.mjs from the local copy.';
@@ -48,13 +49,17 @@ A shot list (shots/<group>.mjs) exports an array of shots:
     selector  any CSS or Playwright selector (e.g. "main", "text=Personal", "div:has-text('Stats')")
     signedOut true: as someone not signed in sees the admin, e.g. the sign-in page with
               path: "/_emdash/admin" (a path, and optionally a selector, only)
+    as        "editor", "author", "contributor" or "subscriber": the admin as that role sees
+              it (default: the Admin's). Signs in as the local copy's sample user for the role
+              (npm run kit -- help roles)
   Site shots:
     path      a page, e.g. "/en/projects"
     selector  the part of the page to capture (default: the window), with pad around it; the
               site's fixed header and floating bars are hidden for it
-    signedIn  true: as a signed-in editor sees the page, with EmDash's toolbar
-    editMode  true (with signedIn): with the toolbar's Edit mode on. Off otherwise, whatever an
-              earlier shot clicked
+    signedIn  true: as a signed-in editor sees the page, with EmDash's toolbar (as the Admin)
+    as        "editor", "author"…: signed in as that role (no signedIn needed)
+    editMode  true (with signedIn or as): with the toolbar's Edit mode on. Off otherwise,
+              whatever an earlier shot clicked
   Both:
     wait      a CSS selector to wait for first
     actions   steps before the shot: ['click', sel], ['hover', sel], ['press', key],
@@ -197,6 +202,15 @@ export async function run(args) {
     return 0;
   }
   if (!shots.length) throw new KitError(positionals.length ? 'No shots matched.' : 'No shots yet: add a shot list in shots/<group>.mjs (npm run shots -- --help shows the format).');
+  for (const { group, shot } of shots) {
+    if (shot.as === undefined) continue;
+    try {
+      shot.as = checkRole(shot.as);
+    } catch (err) {
+      throw new KitError(`shots/${group}.mjs, ${shot.name}: ${err.message}`);
+    }
+    if (shot.signedOut) throw new KitError(`shots/${group}.mjs, ${shot.name}: a signedOut shot can't also be taken as a role`);
+  }
 
   const session = readSession();
   if (!session || !(await isServing(session.url))) throw new KitError("The local copy of the website isn't running. Start it with: npm run site");
@@ -260,6 +274,25 @@ export async function run(args) {
   }
   await signIn.close();
   await admin.route('**/*', guard(true));
+  // the admin as another role sees it, signed in as the local copy's sample user for that role;
+  // made when a shot needs it (a failed sign-in fails that role's other shots too, without retrying)
+  const signedInAs = new Map([['admin', Promise.resolve(admin)]]);
+  function contextAs(role = 'admin') {
+    if (!signedInAs.has(role)) {
+      signedInAs.set(role, (async () => {
+        const context = await roleContext(browser, common, { site, token, user: sampleUser(config, role) });
+        await context.addInitScript(HIDE_DEV_TOOLBAR);
+        await context.route('**/*', guard(true));
+        return context;
+      })());
+    }
+    return signedInAs.get(role);
+  }
+  // sign in first as each role the shots need, and as every sample user that owns entries, so
+  // those entries have the same owner in every shot, the Admin's too
+  const upFront = new Set(shots.map(({ shot }) => shot.as).filter((role) => role && role !== 'admin'));
+  for (const role of Object.keys(ROLES)) if (role !== 'admin' && sampleUser(config, role).owns.length) upFront.add(role);
+  for (const role of upFront) await contextAs(role).catch((err) => console.log(`note: couldn't sign in as the sample ${role}: ${err.message.split('\n')[0]}`));
   // the website, as a visitor sees it
   const visitor = await browser.newContext(common);
   await visitor.addInitScript(HIDE_DEV_TOOLBAR);
@@ -367,15 +400,16 @@ export async function run(args) {
     // a panel sits right under the editor's bar or the panel above it, which a pad would show
     const pad = shot.pad ?? (shot.panel ? 0 : 12);
     if ((shot.kind ?? 'admin') === 'site') {
-      // signedIn: the website as a signed-in editor sees it, with EmDash's toolbar (read-only)
-      if (shot.editMode && !shot.signedIn) throw new KitError('editMode needs signedIn: true');
-      if (shot.signedIn) {
+      // signedIn or as: the website as a signed-in editor sees it, with EmDash's toolbar (read-only)
+      const signed = shot.signedIn || shot.as ? await contextAs(shot.as) : null;
+      if (shot.editMode && !signed) throw new KitError('editMode needs signedIn: true (or as)');
+      if (signed) {
         // EmDash keeps Edit mode in a cookie: every shot starts with it as the shot asks, off
         // by default, whatever an earlier shot clicked
-        await admin.clearCookies({ name: 'emdash-edit-mode' });
-        if (shot.editMode) await admin.addCookies([{ name: 'emdash-edit-mode', value: 'true', url: site }]);
+        await signed.clearCookies({ name: 'emdash-edit-mode' });
+        if (shot.editMode) await signed.addCookies([{ name: 'emdash-edit-mode', value: 'true', url: site }]);
       }
-      const page = await (shot.signedIn ? admin : visitor).newPage();
+      const page = await (signed ?? visitor).newPage();
       await page.setViewportSize({ width, height });
       await page.goto(site + (shot.path ?? '/'), { waitUntil: 'load', timeout: 120_000 });
       // The first signed-in page can keep the dev server busy for minutes, compiling thousands
@@ -430,7 +464,7 @@ export async function run(args) {
       return image;
     }
 
-    const page = await admin.newPage();
+    const page = await (await contextAs(shot.as)).newPage();
     await page.setViewportSize({ width, height });
     let target;
     if (shot.entry) {
