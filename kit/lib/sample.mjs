@@ -211,7 +211,8 @@ const text = (v) => (typeof v === 'string' && v ? v : undefined);
 
 /**
  * Turns the images and files that `emdash export-seed` leaves as stored values back into
- * `$media` references, so the sample carries their files. The export converts only top-level
+ * `$media` references, so the sample carries their files. Before EmDash 1.7.1
+ * (https://github.com/emdash-cms/emdash/issues/5278), the export converts only top-level
  * image and file fields and image sub-fields of repeaters: an image inside a blocks field, in
  * rich text or in a gallery keeps its stored value, which names a media item that a freshly
  * seeded local copy doesn't have, so the image would be missing there.
@@ -273,8 +274,9 @@ const termSeedId = (taxonomy, slug, locale) => `term:${taxonomy}:${slug}${locale
 /**
  * Gives a sample's taxonomy terms the ids and translation links that `emdash export-seed`
  * leaves out, from the database's translation groups. Without them, each language's terms
- * become separate terms and multilingual sites list them twice. EmDash bug:
- * https://github.com/emdash-cms/emdash/issues/5267. A group the export already links is left as
+ * become separate terms and multilingual sites list them twice. EmDash bug, fixed in 1.8.0:
+ * https://github.com/emdash-cms/emdash/issues/5267 (from 1.8.0 the export links them itself, and
+ * this adds nothing). A group the export already links is left as
  * it is: its anchor may differ from the database's, and a link back would make a loop.
  * @returns {number} the number of translation links added
  */

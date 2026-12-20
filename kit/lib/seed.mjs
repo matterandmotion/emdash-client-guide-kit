@@ -2,9 +2,11 @@
  * Builds the local copy's seed: the website's own seed (its model and structure) combined with the
  * guide's sample seed (content for screenshots), in EmDash's seed format.
  *
- * Media files referenced as `{ "$media": { "file": ... } }` in content can't be loaded by every
- * EmDash runtime (workerd can't read the host's disk), so they're taken out of the seed here and
- * loaded afterwards through the site's API (kit/lib/media-phase.mjs). `$media.url` references are
+ * Media files referenced as `{ "$media": { "file": ... } }` in content couldn't be loaded where the
+ * site runs in workerd before EmDash 1.7.1 (https://github.com/emdash-cms/emdash/issues/5269), so
+ * they're taken out of the seed here and loaded afterwards through the site's API
+ * (kit/lib/media-phase.mjs). That works the same on every version, and keeps the files out of the
+ * dev server's bundle, where EmDash 1.7.1 and later embed them on Cloudflare. `$media.url` references are
  * left to EmDash, which downloads public URLs itself.
  */
 import { createHash } from 'node:crypto';
@@ -87,8 +89,15 @@ export function mergeSeeds(site, sample) {
 }
 
 /**
- * Takes every `$media.file` reference out of a seed's content entries, replacing it with null,
- * and returns where each one was. File paths are resolved against `baseDir` (the folder of the
+ * What an image or file field holds until the media phase writes the uploaded file's value. From
+ * EmDash 1.8, seeding checks entries against their fields: a required image can't be empty, and
+ * an image value is an object with an id.
+ */
+export const PENDING_MEDIA = Object.freeze({ id: 'kit-media-pending' });
+
+/**
+ * Takes every `$media.file` reference out of a seed's content entries, replacing it with
+ * PENDING_MEDIA, and returns where each one was. File paths are resolved against `baseDir` (the folder of the
  * seed file, as EmDash would).
  *
  * The asset of a rich-text or gallery image (`{ _type: 'image', asset: { $media } }`) gets an
@@ -129,7 +138,7 @@ export function extractFileMedia(seed, baseDir) {
           ...(ref.filename ? { filename: ref.filename } : {}),
           ...(asset ? { asset: true } : {}),
         });
-        parent[key] = asset ? { _type: 'reference', _ref: '' } : null;
+        parent[key] = asset ? { _type: 'reference', _ref: '' } : { ...PENDING_MEDIA };
       });
     }
   }

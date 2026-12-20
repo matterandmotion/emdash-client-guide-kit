@@ -59,7 +59,7 @@ do or where it finds something, check it in the installed EmDash:
   `.local-site/site/node_modules/@emdash-cms/admin/dist/*.js.map` (`sourcesContent`). Look for
   the sidebar's `minRole` and conditions such as `role >= ROLE_EDITOR`.
 
-In EmDash 1.7:
+In EmDash 1.7 and 1.8:
 - **The sidebar.** Contributors and Authors see the Dashboard, the Calendar, the collections and
   Media. Editors also see Comments, Menus, Widgets, Sections, Bylines and the taxonomies. Only
   Admins see Redirects, Content Types, Byline Schema, Users, Plugins, Import and Settings.
