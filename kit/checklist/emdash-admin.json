@@ -447,12 +447,12 @@
       "docs": "https://docs.emdashcms.com/guides/menus/",
       "cover": [
         "Create Menu, adding items (entries and custom links; from 1.8 also categories, listing pages and headings), ordering and nesting them, editing and deleting an item",
-        "What this site's menus do with each kind of item, for example a heading without a link"
+        "What this site's menus do with each kind of item, for example a heading without a link: find where the layouts read each menu (getMenu) and what they do with an item's url and children"
       ],
       "changes": [
         {
           "version": "1.8.0",
-          "note": "A new menu editor. Add items (before: Add Content and Add Custom Link) opens one dialog: choose a source (each collection, each taxonomy, Listing pages for a collection's All … page, Custom link, or Heading: an item without a link), search, tick several and add them at once, at the Top level or inside an item (Add to). Each item's ⋯ menu has Edit, Add item inside, Move up, Move down, Indent, Outdent and Delete; items can also be dragged by their handle, or picked up with Space and moved with the arrow keys. Edit menu item has Label, Link (search the site or type an address; Use the page turns a typed address that matches a page into a link to that page), Open in new tab and CSS classes, and no Parent field. A row says In trash or Not found when what it links to is gone. On the Menus list, a menu's ⋯ menu holds Delete."
+          "note": "A new menu editor. Add items (before: Add Content and Add Custom Link) opens one dialog: choose a source (each collection, each taxonomy, Listing pages for a collection's All … page, which links to /<collection>/ whether or not the site has that page, Custom link, or Heading: an item without a link), search, tick several and add them at once (the button reads Add # items), at the Top level or inside an item (Add to). Each item's ⋯ menu has Edit, Add item inside, Move up, Move down, Indent, Outdent and Delete; items can also be dragged by their handle, or picked up with Space and moved with the arrow keys; dragging sideways, or the left and right arrow keys, nests an item. Edit menu item has Label, Link (search the site or type an address; Use the page turns a typed address that matches a page into a link to that page), Open in new tab and CSS classes, and no Parent field. A row says In trash or Not found when what it links to is gone. On the Menus list, a menu's ⋯ menu holds Edit (opens it) and Delete."
         },
         {
           "version": "1.7.0",
@@ -677,7 +677,7 @@
       "changes": [
         {
           "version": "1.7.0",
-          "note": "Editors still see the Plugins page and the registry, but no longer the buttons to enable, disable, update, configure, uninstall or install a plugin (they always failed for Editors)."
+          "note": "Plugins is in the Admins' part of the sidebar. An Editor who opens it by its address still sees the page and the registry, but no longer the buttons to enable, disable, update, configure, uninstall or install a plugin (they always failed for Editors)."
         }
       ]
     },

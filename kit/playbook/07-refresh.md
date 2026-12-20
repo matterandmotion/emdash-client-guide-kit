@@ -24,7 +24,10 @@ website has moved on since.
 2. **Rebuild the local copy:** `npm run site`. It unpacks the new commit and reinstalls when
    the dependencies changed. When the model changed, `sample/seed.json` may need new fields or
    fail to seed; see [02](02-local-copy.md#when-seeding-fails). Export it again if the
-   developer's database has the new content.
+   developer's database has the new content. If the local copy doesn't start, run
+   `npm run kit -- doctor` first: it checks the machine and the guide's own packages (a guide
+   cloned on another computer has none until `npm install`). Then read the lines of the dev
+   server's log that the error shows.
 3. **Discover again:** `npm run discover` lists every change to the admin, with `+`, `-` and `~`:
    - added or removed fields, collections, block types and plugin admin pages
    - renamed labels
@@ -42,7 +45,8 @@ website has moved on since.
 5. **Update coverage:** `npm run coverage` adds new items as todo and lists the ones that no
    longer apply. Remove those.
 6. **Update the articles**, then **retake the screenshots:** all of them after an EmDash
-   update, or the affected lists after a site change (`npm run shots -- pages`).
+   update, or the affected lists after a site change (`npm run shots -- pages`). A list is a
+   file in `shots/`; `npm run shots -- --list` shows them all.
 7. **Check and hand over** as in [06](06-check-and-review.md): `npm run check`, set
    `documented` to the new version and commit, update `NOTES.md`, and tell the developer what
    changed in the guide.
@@ -64,8 +68,9 @@ When the developer asks for the update:
      needs out of `kit/` first, for example into `NOTES.md` or the guide's own files.
    - files **changed by both**: the update leaves them, and shows the kit's change
    - `package.json` entries left as they are
-3. **Update:** `npm run kit -- update --apply`. It ends with the kit's CHANGELOG since the
-   guide's version. Do what its notes ask of a guide.
+3. **Update:** `npm run kit -- update --apply`. It installs the guide's packages when
+   `package.json` changed or they aren't installed yet, and ends with the kit's CHANGELOG since
+   the guide's version. Do what its notes ask of a guide.
 4. **Bring over the kit's changes** to the files changed by both, where they apply to this
    guide.
 5. **Re-read `AGENTS.md` and the playbook chapters** the CHANGELOG names: they changed.

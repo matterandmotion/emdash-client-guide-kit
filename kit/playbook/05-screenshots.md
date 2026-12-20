@@ -72,8 +72,9 @@ EmDash version and website commit it came from. After renaming or removing a sho
     from the left.
   - A menu's items in EmDash 1.8: **Add items** is `button:has-text('Add items')`; an item's
     **⋯** menu is `[aria-label='Actions for <label>']` (for example `Actions for Pricing`), and
-    its entries are `[role='menuitem']:has-text('Edit')`. Open the menu first with
-    `['click', 'text=<menu label>']` from `/_emdash/admin/menus`.
+    its entries are `[role='menuitem']:has-text('Edit')`. In the Add items dialog, the source
+    picker is `[role='combobox']`. Open the menu first with `['click', 'text=<menu label>']`
+    from `/_emdash/admin/menus`.
   - In a list with a highlighted item (a search, a menu), readers take the highlight for the
     choice. Move it to the item the article names, for example with `['press', 'ArrowDown']`.
   - To work out the clicks for a screen you haven't shot before, try them in a throwaway list
